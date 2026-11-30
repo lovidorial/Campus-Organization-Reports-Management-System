@@ -8,7 +8,7 @@
         </div>
     </div>
 
-    <form action="{{ route('admin.organizations.update', $organization) }}" method="POST" enctype="multipart/form-data" class="space-y-6 bg-white rounded-3xl border border-slate-200 p-4 sm:p-6 shadow-sm">
+    <form action="{{ route('admin.organizations.update', $organization) }}" method="POST" enctype="multipart/form-data" class="space-y-6 bg-white rounded-3xl border border-slate-200 p-4 sm:p-6 shadow-sm" data-unsaved-changes data-swal-loading data-swal-loading-title="Updating organization" data-swal-loading-message="Organization information is being saved.">
         @csrf @method('PATCH')
 
         <div class="grid gap-6 lg:grid-cols-2">

@@ -84,7 +84,7 @@ class BackupController extends Controller
             Log::error('Manual backup failed.', ['exception' => $exception]);
             $this->rememberBackupError($exception->getMessage());
 
-            return redirect()->route('admin.backups.index')->with('error', 'Backup failed: '.$exception->getMessage());
+            return redirect()->route('admin.backups.index')->with('error', 'The backup could not be created. Please try again or contact support if the problem continues.');
         }
 
         return redirect()->route('admin.backups.index')
@@ -169,10 +169,10 @@ class BackupController extends Controller
             $this->rememberBackupError($e->getMessage());
 
             if ($request->expectsJson()) {
-                return response()->json(['message' => 'Restore failed: '.$e->getMessage()], 500);
+                return response()->json(['message' => 'The backup could not be restored. Please verify the archive and try again.'], 500);
             }
 
-            return back()->with('error', 'Restore failed: '.$e->getMessage());
+            return back()->with('error', 'The backup could not be restored. Please verify the archive and try again.');
         }
 
         if ($request->expectsJson()) {

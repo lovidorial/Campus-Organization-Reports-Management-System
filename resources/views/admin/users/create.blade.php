@@ -8,7 +8,7 @@
 </div>
 
 <div class="max-w-2xl bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-8">
-    <form action="{{ route('admin.users.store') }}" method="POST" class="space-y-6">
+    <form action="{{ route('admin.users.store') }}" method="POST" class="space-y-6" data-unsaved-changes data-swal-loading data-swal-loading-title="Creating user" data-swal-loading-message="The account is being created.">
         @csrf
 
         <!-- Name -->

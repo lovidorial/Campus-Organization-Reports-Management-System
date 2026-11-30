@@ -365,7 +365,7 @@
                     </select>
                 </div>
                 <button type="submit" form="sidebar-logout-form" class="mt-1 block w-full rounded-md px-2 py-1.5 text-left text-sm text-white transition">Logout</button>
-                <form id="sidebar-logout-form" action="{{ route('logout') }}" method="POST" class="hidden">@csrf</form>
+                <form id="sidebar-logout-form" action="{{ route('logout') }}" method="POST" class="hidden" data-logout-confirm>@csrf</form>
             </div>
         </div>
     </aside>

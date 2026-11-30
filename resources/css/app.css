@@ -71,7 +71,7 @@ body[data-interface] {
 }
 
 body[data-interface] #sidebar {
-    background: linear-gradient(180deg, #2b211c 0%, #211b18 100%) !important;
+    background: radial-gradient(circle at 100% 0%, #e65100 0%, rgb(230 81 0 / 0%) 60%), linear-gradient(180deg, #3a1a06 0%, #2a1204 100%) !important;
     border-right: 1px solid rgb(255 255 255 / 8%);
     box-shadow: 8px 0 24px rgb(23 30 36 / 8%);
 }

@@ -3,7 +3,7 @@
         @csrf
     </form>
 
-    <form method="post" action="{{ route('profile.update') }}" class="mt-6" enctype="multipart/form-data">
+    <form method="post" action="{{ route('profile.update') }}" class="mt-6" enctype="multipart/form-data" data-unsaved-changes data-swal-loading data-swal-loading-title="Updating account" data-swal-loading-message="Your account information is being saved.">
         @csrf
         @method('patch')
 

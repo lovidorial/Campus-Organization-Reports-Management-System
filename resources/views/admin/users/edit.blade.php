@@ -5,7 +5,7 @@
         <h2 class="text-2xl font-bold text-gray-800">Edit Member Profile</h2>
     </div>
 
-    <form action="{{ route('admin.users.update', $user) }}" method="POST"
+    <form action="{{ route('admin.users.update', $user) }}" method="POST" data-unsaved-changes data-swal-loading data-swal-loading-title="Updating user" data-swal-loading-message="The account information is being saved."
           class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6 space-y-5">
         @csrf @method('PATCH')
 

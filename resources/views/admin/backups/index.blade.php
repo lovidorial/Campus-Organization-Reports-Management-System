@@ -43,7 +43,7 @@
                         <p class="mt-1 text-xs">Next backup due: <strong>{{ $nextDueAt->timezone(config('app.timezone'))->format('F j, Y g:i A') }}</strong></p>
                     @endif
                 </div>
-                <form action="{{ route('admin.backups.store') }}" method="POST">
+                <form action="{{ route('admin.backups.store') }}" method="POST" data-swal-loading data-swal-loading-title="Creating database backup" data-swal-loading-message="The backup is being created and verified.">
                     @csrf
                     <button type="submit" class="inline-flex min-h-11 items-center justify-center rounded-md bg-amber-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-amber-500">Back up now</button>
                 </form>
@@ -77,7 +77,7 @@
     <div class="grid gap-6 lg:grid-cols-2">
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
             <h2 class="text-xl font-semibold text-gray-900 mb-4">Create Backup</h2>
-            <form id="createBackupForm" action="{{ route('admin.backups.store') }}" method="POST">
+            <form id="createBackupForm" action="{{ route('admin.backups.store') }}" method="POST" data-swal-loading data-swal-loading-title="Creating database backup" data-swal-loading-message="The backup is being created and verified.">
                 @csrf
                 <button type="submit" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-amber-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-amber-500">
                     <svg data-loading-spinner class="hidden h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4Z"></path></svg>
@@ -88,7 +88,7 @@
 
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
             <h2 class="text-xl font-semibold text-gray-900 mb-4">Automatic Schedule</h2>
-            <form action="{{ route('admin.backups.schedule') }}" method="POST">
+            <form action="{{ route('admin.backups.schedule') }}" method="POST" data-swal-loading data-swal-loading-title="Saving backup schedule" data-swal-loading-message="Your backup schedule is being updated.">
                 @csrf
                 @method('PUT')
 

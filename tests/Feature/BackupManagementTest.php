@@ -251,7 +251,7 @@ class BackupManagementTest extends TestCase
         $this->actingAs($admin)
             ->post(route('admin.backups.store'))
             ->assertRedirect(route('admin.backups.index'))
-            ->assertSessionHas('error', 'Backup failed: simulated dump failure');
+            ->assertSessionHas('error', 'The backup could not be created. Please try again or contact support if the problem continues.');
 
         $this->assertSame('simulated dump failure', BackupSetting::query()->firstOrFail()->last_error);
     }

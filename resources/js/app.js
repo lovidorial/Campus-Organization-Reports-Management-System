@@ -3,12 +3,14 @@ import './bootstrap';
 import Alpine from 'alpinejs';
 import Chart from 'chart.js/auto';
 import './monitoring-charts';
-import { closeLoading, consumeFlashMessages, installConfirmations, showConfirmation, showError, showInfo, showLoading, showSuccess, showToast, showWarning } from './sweetalert';
+import { closeLoading, consumeFlashMessages, installConfirmations, installLoadingDialogs, installUnsavedChangesWarnings, showConfirmation, showError, showInfo, showLoading, showSuccess, showToast, showWarning } from './sweetalert';
 
 window.Alpine = Alpine;
 window.Chart = Chart;
 window.OrgTrackAlerts = { showSuccess, showError, showWarning, showInfo, showConfirmation, showLoading, closeLoading, showToast };
 installConfirmations();
+installLoadingDialogs();
+installUnsavedChangesWarnings();
 consumeFlashMessages();
 
 const createLoadingSpinner = () => {

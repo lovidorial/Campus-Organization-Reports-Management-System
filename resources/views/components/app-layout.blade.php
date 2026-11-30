@@ -341,13 +341,8 @@
 
                 <!-- Logout -->
                 <li class="pt-4 mt-4 border-t border-white/10">
-                    <a href="{{ route('logout') }}"
-                       onclick="event.preventDefault(); document.getElementById('logout-form').submit();"
-                       class="block px-4 py-2.5 rounded-lg transition font-bold text-white w-full text-left"
-                       style="background-color: transparent;">
-                         Logout
-                    </a>
-                    <form id="logout-form" action="{{ route('logout') }}" method="POST" class="hidden">@csrf</form>
+                    <button type="submit" form="logout-form" class="block px-4 py-2.5 rounded-lg transition font-bold text-white w-full text-left" style="background-color: transparent;">Logout</button>
+                    <form id="logout-form" action="{{ route('logout') }}" method="POST" class="hidden" data-logout-confirm>@csrf</form>
                 </li>
             </ul>
         </nav>

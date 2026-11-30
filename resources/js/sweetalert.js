@@ -61,7 +61,44 @@ export const showToast = (message, options = {}) => toast.fire({
 export const installConfirmations = () => {
     document.addEventListener('submit', (event) => {
         const form = event.target;
-        if (!(form instanceof HTMLFormElement) || !form.hasAttribute('data-confirm')) return;
+        if (!(form instanceof HTMLFormElement)) return;
+
+        if (form.hasAttribute('data-logout-confirm')) {
+            if (form.dataset.orgLogoutBypass === 'true') {
+                delete form.dataset.orgLogoutBypass;
+                return;
+            }
+            if (form.dataset.orgLogoutPending === 'true') {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                return;
+            }
+
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            form.dataset.orgLogoutPending = 'true';
+            const submitter = event.submitter instanceof HTMLButtonElement ? event.submitter : null;
+
+            showConfirmation({
+                title: 'Are you sure you want to log out?',
+                message: 'You will be signed out of your OrgTrack account. Do you want to continue?',
+                label: 'Yes, Log Out',
+                cancelLabel: 'Cancel',
+                variant: 'danger',
+            }).then((confirmed) => {
+                delete form.dataset.orgLogoutPending;
+                if (!confirmed || !form.isConnected) return;
+                form.dataset.orgLogoutBypass = 'true';
+                if (typeof form.requestSubmit === 'function') form.requestSubmit(submitter || undefined);
+                else form.submit();
+            }).catch(() => {
+                delete form.dataset.orgLogoutPending;
+                showError('Logout could not be confirmed. Please try again.');
+            });
+            return;
+        }
+
+        if (!form.hasAttribute('data-confirm')) return;
         if (form.dataset.orgConfirmPending === 'true') {
             event.preventDefault();
             event.stopImmediatePropagation();
@@ -107,6 +144,98 @@ export const installConfirmations = () => {
             showError('The confirmation could not be completed. Please try again.');
         });
     }, true);
+};
+
+export const installUnsavedChangesWarnings = () => {
+    const dirtyForms = () => [...document.querySelectorAll('form[data-unsaved-changes][data-orgtrack-dirty="true"]')];
+
+    const markDirty = (event) => {
+        const form = event.target instanceof Element ? event.target.closest('form[data-unsaved-changes]') : null;
+        if (form && !form.dataset.orgTrackSubmitting) form.dataset.orgtrackDirty = 'true';
+    };
+
+    document.addEventListener('input', markDirty, true);
+    document.addEventListener('change', markDirty, true);
+    document.addEventListener('submit', (event) => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement) || !form.hasAttribute('data-unsaved-changes')) return;
+        queueMicrotask(() => {
+            if (event.defaultPrevented) return;
+            form.dataset.orgTrackSubmitting = 'true';
+            delete form.dataset.orgtrackDirty;
+        });
+    }, true);
+
+    document.addEventListener('click', (event) => {
+        const anchor = event.target instanceof Element ? event.target.closest('a[href]') : null;
+        if (!anchor || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        if (anchor.target && anchor.target !== '_self' || anchor.hasAttribute('download')) return;
+
+        let destination;
+        try {
+            destination = new URL(anchor.href, window.location.href);
+        } catch {
+            return;
+        }
+        if (destination.origin !== window.location.origin || (destination.pathname === window.location.pathname && destination.search === window.location.search)) return;
+        if (!dirtyForms().length) return;
+
+        event.preventDefault();
+        const href = destination.href;
+        showConfirmation({
+            title: 'Leave this page?',
+            message: 'You have unsaved changes. Leave this page and discard them?',
+            label: 'Leave',
+            cancelLabel: 'Stay',
+            variant: 'warning',
+        }).then((leave) => {
+            if (!leave) return;
+            dirtyForms().forEach((form) => delete form.dataset.orgtrackDirty);
+            window.location.assign(href);
+        }).catch(() => showError('The page could not be left safely. Your changes are still here.'));
+    });
+
+    window.addEventListener('beforeunload', (event) => {
+        if (!dirtyForms().length) return;
+        event.preventDefault();
+        event.returnValue = '';
+    });
+};
+
+export const installLoadingDialogs = () => {
+    document.addEventListener('submit', (event) => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement) || !form.hasAttribute('data-swal-loading')) return;
+        if (form.dataset.swalLoadingStarted === 'true') {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            return;
+        }
+        queueMicrotask(() => {
+            if (event.defaultPrevented || !form.isConnected || form.dataset.swalLoadingStarted === 'true') return;
+            form.dataset.swalLoadingStarted = 'true';
+            const button = event.submitter instanceof HTMLButtonElement
+                ? event.submitter
+                : form.querySelector('button[type="submit"], input[type="submit"]');
+            if (button) {
+                form.dataset.swalLoadingButtonWasDisabled = String(button.disabled);
+                button.disabled = true;
+            }
+            showLoading(form.dataset.swalLoadingTitle || 'Submitting', form.dataset.swalLoadingMessage || 'Please wait while your request is processed.');
+        });
+    }, true);
+
+    window.addEventListener('pageshow', () => {
+        const loadingForms = document.querySelectorAll('form[data-swal-loading-started="true"]');
+        if (!loadingForms.length) return;
+        loadingForms.forEach((form) => {
+            const button = form.querySelector('button[type="submit"], input[type="submit"]');
+            if (button) button.disabled = form.dataset.swalLoadingButtonWasDisabled === 'true';
+            delete form.dataset.swalLoadingStarted;
+            delete form.dataset.swalLoadingButtonWasDisabled;
+        });
+        closeLoading();
+    });
 };
 
 export const consumeFlashMessages = () => {
