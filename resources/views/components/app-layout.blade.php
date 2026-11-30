@@ -4,6 +4,63 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>OrgTrack</title>
+    <script>
+        (() => {
+            const storageKey = @js('orgtrack-appearance:' . (string) auth()->id());
+            const validPreferences = ['light', 'dark', 'system'];
+            const systemPreference = window.matchMedia('(prefers-color-scheme: dark)');
+            let preference = 'system';
+
+            try {
+                const storedPreference = window.localStorage.getItem(storageKey);
+                if (validPreferences.includes(storedPreference)) preference = storedPreference;
+            } catch (error) {
+                console.error('Unable to read the saved appearance preference.', error);
+            }
+
+            const applyPreference = () => {
+                const theme = preference === 'system'
+                    ? (systemPreference.matches ? 'dark' : 'light')
+                    : preference;
+                document.documentElement.dataset.appearancePreference = preference;
+                document.documentElement.dataset.theme = theme;
+                document.documentElement.style.colorScheme = theme;
+            };
+
+            window.orgTrackAppearance = {
+                get preference() {
+                    return preference;
+                },
+                setPreference(value) {
+                    if (!validPreferences.includes(value)) {
+                        console.error('Ignored an invalid appearance preference.');
+                        return;
+                    }
+
+                    preference = value;
+                    applyPreference();
+
+                    try {
+                        window.localStorage.setItem(storageKey, preference);
+                    } catch (error) {
+                        console.error('Unable to save the appearance preference.', error);
+                    }
+                },
+            };
+
+            applyPreference();
+
+            const followSystemPreference = () => {
+                if (preference === 'system') applyPreference();
+            };
+
+            if (typeof systemPreference.addEventListener === 'function') {
+                systemPreference.addEventListener('change', followSystemPreference);
+            } else {
+                systemPreference.addListener(followSystemPreference);
+            }
+        })();
+    </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         #sidebar { background: radial-gradient(circle at 100% 0%, #E65100 0%, rgba(230,81,0,0) 60%), linear-gradient(180deg, #3A1A06 0%, #2A1204 100%) !important; color: #FFFFFF; }
@@ -320,6 +377,14 @@
                 </button>
                 @endif
             </div>
+            <div class="mt-3 border-t border-white/10 pt-3">
+                <label for="appearancePreference" class="block text-[10px] font-medium uppercase tracking-wide text-white/65">Appearance</label>
+                <select id="appearancePreference" data-appearance-select x-init="$el.value = window.orgTrackAppearance.preference" @change="window.orgTrackAppearance.setPreference($event.target.value)" class="mt-1 w-full rounded-md border border-white/10 bg-black/20 px-2 py-1.5 text-xs text-white focus:border-white/30 focus:outline-none focus:ring-1 focus:ring-white/20" style="color-scheme: dark">
+                    <option value="system">System default</option>
+                    <option value="light">Light mode</option>
+                    <option value="dark">Dark mode</option>
+                </select>
+            </div>
         </div>
     </aside>
 
@@ -400,18 +465,6 @@
 
         <!-- Page Content -->
         <main class="min-w-0 max-w-full p-3 md:p-8 w-full mx-auto md:max-w-7xl">
-            @if(session('success'))
-                <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-lg mb-5 flex items-center justify-between">
-                    <span>{{ session('success') }}</span>
-                    <button onclick="this.parentElement.remove()" class="text-green-700 font-bold ml-4">&times;</button>
-                </div>
-            @endif
-            @if(session('error'))
-                <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg mb-5 flex items-center justify-between">
-                    <span>{{ session('error') }}</span>
-                    <button onclick="this.parentElement.remove()" class="text-red-700 font-bold ml-4">&times;</button>
-                </div>
-            @endif
             @if($errors->any())
                 <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg mb-5">
                     <ul class="list-disc list-inside text-sm">
@@ -425,6 +478,7 @@
     </div>
 </div>
 </div>
+<x-flash-messages />
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -452,7 +506,6 @@ document.addEventListener('DOMContentLoaded', function () {
     document.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
 });
 </script>
-@include('components.confirm-modal')
 @stack('scripts')
 </body>
 </html>

@@ -13,10 +13,6 @@
         <a href="{{ route($currentRoute) }}" class="px-4 py-2 bg-sky-600 text-white rounded-lg text-sm font-semibold hover:bg-sky-700">Current Officers</a>
     </div>
 
-    @if(session('success'))
-        <div class="mb-4 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">{{ session('success') }}</div>
-    @endif
-
     <form method="GET" action="{{ route($historyRoute) }}" class="mb-6 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
         <div class="grid grid-cols-1 gap-3 md:grid-cols-4">
             <select name="organization_id" class="rounded-lg border border-gray-200 px-3 py-2 text-sm">

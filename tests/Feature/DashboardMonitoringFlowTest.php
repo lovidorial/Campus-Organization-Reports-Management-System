@@ -69,6 +69,23 @@ class DashboardMonitoringFlowTest extends TestCase
         $response->assertDontSee('GPOA approved');
     }
 
+    public function test_dashboard_exposes_persistent_appearance_preferences(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->get(route('dashboard'));
+
+        $response->assertOk();
+        $response->assertSee('window.orgTrackAppearance');
+        $response->assertSee('orgtrack-appearance:' . $user->id);
+        $response->assertSee('localStorage.setItem');
+        $response->assertSee('data-appearance-select');
+        $response->assertSee('System default');
+        $response->assertSee('Light mode');
+        $response->assertSee('Dark mode');
+    }
+
     public function test_dashboard_status_cards_have_correct_counts_links_and_archived_note(): void
     {
         $this->travelTo(now()->setDate(2026, 10, 2)->startOfDay());

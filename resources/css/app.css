@@ -481,12 +481,13 @@ body[data-interface="admin"] main :is(input, select, textarea):focus {
             scale: 0.98;
         }
     }
+}
 
-    html[data-theme="dark"] {
-        color-scheme: dark;
-    }
+html[data-theme="dark"] {
+    color-scheme: dark;
+}
 
-    html[data-theme="dark"] body[data-interface] {
+html[data-theme="dark"] body[data-interface] {
         --orgtrack-canvas: #0b1220;
         --orgtrack-surface: #141e2b;
         --orgtrack-surface-muted: #1b2938;
@@ -499,7 +500,6 @@ body[data-interface="admin"] main :is(input, select, textarea):focus {
         --orgtrack-border: #394a5c;
         background-color: var(--orgtrack-canvas);
         color: var(--orgtrack-ink);
-        transition: background-color 180ms ease, color 180ms ease;
     }
 
     html[data-theme="dark"] body[data-interface] header.bg-white,
@@ -787,4 +787,3 @@ body[data-interface="admin"] main :is(input, select, textarea):focus {
             transition: background-color 180ms ease, color 180ms ease;
         }
     }
-}

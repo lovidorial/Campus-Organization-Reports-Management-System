@@ -36,8 +36,5 @@
             </div>
         </div>
 
-        @if (session('status') === 'password-updated')
-            <p class="text-sm text-emerald-600">Saved.</p>
-        @endif
     </form>
 </section>

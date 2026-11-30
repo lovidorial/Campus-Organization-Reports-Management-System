@@ -8,10 +8,6 @@
         <a href="{{ route('admin.organization-classifications.create') }}" class="inline-flex items-center gap-2 rounded-3xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-700">+ Add Classification</a>
     </div>
 
-    @if(session('success'))
-        <div class="rounded-3xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{{ session('success') }}</div>
-    @endif
-
     <div class="overflow-x-auto rounded-3xl border border-slate-200 bg-white shadow-sm">
         <table class="min-w-full text-left text-sm text-slate-700">
             <thead class="bg-slate-50 text-slate-500">

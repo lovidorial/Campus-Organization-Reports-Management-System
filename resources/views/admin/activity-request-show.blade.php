@@ -1,5 +1,4 @@
 <x-app-layout>
-    @if(session('error'))<div role="alert" class="mx-auto mt-4 max-w-7xl rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{{ session('error') }}</div>@endif
     @php
         $activityRequest = $activityRequest;
         $report = $activityRequest->report;
@@ -218,7 +217,7 @@
                         </div>
                         <p class="mt-2 text-xs text-slate-500">Returning a report sends your feedback to the organization so they can fix and resubmit.</p>
                         <div id="revision-panel-{{ $report->id }}" x-show="revisionOpen" x-cloak x-transition class="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-4">
-                            <form method="POST" action="{{ route('admin.reports.request-revision', $report) }}" class="space-y-3" @submit="const button = $el.querySelector('[data-revision-submit]'); button.disabled = true; button.textContent = 'Sending…'">@csrf
+                            <form method="POST" action="{{ route('admin.reports.request-revision', $report) }}" class="space-y-3" data-confirm data-confirm-title="Request Report Revision?" data-confirm-message="Send this feedback to the organization and return the narrative report for correction?" data-confirm-label="Yes, Request Revision" data-confirm-cancel-label="Keep Editing" data-confirm-variant="warning" @submit="const button = $el.querySelector('[data-revision-submit]'); button.disabled = true; button.textContent = 'Sending…'">@csrf
                                 <label for="feedback" class="block text-sm font-semibold text-slate-800">Reason for revision (sent to the organization)</label>
                                 <div class="flex flex-wrap gap-2">
                                     @foreach(['Incomplete content', 'Needs correction', 'Missing photos or attachments', 'Wrong format'] as $reason)
@@ -240,7 +239,7 @@
                 @elseif($report->status === 'approved')
                     <details class="mt-4 border-t border-slate-200 pt-4" @if($errors->has('feedback')) open @endif>
                         <summary class="cursor-pointer text-sm font-semibold text-amber-800">Reopen for revision</summary>
-                        <form method="POST" action="{{ route('admin.reports.request-revision', $report) }}" class="mt-3 space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-4" @submit="const button = $el.querySelector('[data-revision-submit]'); button.disabled = true; button.textContent = 'Sending…'">@csrf
+                        <form method="POST" action="{{ route('admin.reports.request-revision', $report) }}" class="mt-3 space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-4" data-confirm data-confirm-title="Request Report Revision?" data-confirm-message="Send this feedback to the organization and return the narrative report for correction?" data-confirm-label="Yes, Request Revision" data-confirm-cancel-label="Keep Editing" data-confirm-variant="warning" @submit="const button = $el.querySelector('[data-revision-submit]'); button.disabled = true; button.textContent = 'Sending…'">@csrf
                             <label for="reopen-feedback" class="block text-sm font-semibold text-slate-800">Reason for revision (sent to the organization)</label>
                             <div class="flex flex-wrap gap-2">
                                 @foreach(['Incomplete content', 'Needs correction', 'Missing photos or attachments', 'Wrong format'] as $reason)

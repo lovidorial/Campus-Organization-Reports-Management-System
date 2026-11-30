@@ -53,8 +53,5 @@
             <button type="submit" class="rounded-3xl bg-slate-900 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-slate-800">Save</button>
         </div>
 
-        @if (session('status') === 'profile-updated')
-            <p class="mt-4 text-sm text-emerald-600">Saved.</p>
-        @endif
     </form>
 </section>
