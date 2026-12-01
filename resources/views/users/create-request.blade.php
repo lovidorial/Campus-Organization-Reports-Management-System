@@ -11,7 +11,7 @@
                 </div>
             </div>
             @include('users.partials.narrative-pending-notice', ['narrativePendingRequests' => $narrativePendingRequests])
-            <form action="{{ route('activity-requests.store') }}" method="POST" enctype="multipart/form-data" class="gpoa-form" id="requestForm" data-loading data-loading-text="Uploading…">
+            <form action="{{ route('activity-requests.store') }}" method="POST" enctype="multipart/form-data" class="gpoa-form" id="requestForm" data-loading data-loading-text="Uploading…" data-unsaved-changes data-swal-loading data-swal-loading-title="Submitting activity request" data-swal-loading-message="Your activity request and documents are being submitted.">
                 @csrf
 
                 {{-- Organization Information (read-only reference) --}}

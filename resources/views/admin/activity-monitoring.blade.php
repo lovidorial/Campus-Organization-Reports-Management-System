@@ -223,7 +223,7 @@
                         </form>
                         <div class="space-y-3">
                             <div class="flex flex-wrap gap-2">
-                                <form x-show="activityDetails.archived" method="POST" :action="activityDetails.restoreUrl">@csrf<button type="submit" class="rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700">Restore</button></form>
+                                <form x-show="activityDetails.archived" method="POST" :action="activityDetails.restoreUrl" data-confirm data-confirm-title="Restore Activity?" data-confirm-message="Are you sure you want to restore this activity?" data-confirm-label="Yes, Restore" data-confirm-variant="primary">@csrf<button type="submit" class="rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700">Restore</button></form>
                                 <form x-show="!activityDetails.archived && activityDetails.canArchive" method="POST" :action="activityDetails.archiveUrl" data-confirm data-confirm-title="Archive this activity?" data-confirm-message="Archived activities are excluded from the totals. You can restore it later." data-confirm-label="Archive" data-confirm-variant="warning">@csrf<button type="submit" class="rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700">Archive</button></form>
                                 <a :href="activityDetails.fullPageUrl" class="rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700">Open full page</a>
                             </div>
@@ -236,7 +236,7 @@
                                     </div>
                                     <p class="text-xs text-slate-500">Returning a report sends your feedback to the organization so they can fix and resubmit.</p>
                                     <div id="activity-details-revision-panel" x-show="revisionOpen" x-cloak x-transition class="rounded-lg border border-amber-200 bg-amber-50 p-3">
-                                        <form method="POST" :action="activityDetails.revisionUrl" class="space-y-3" @submit="const button = $el.querySelector('[data-revision-submit]'); button.disabled = true; button.textContent = 'Sending…'">@csrf
+                                        <form method="POST" :action="activityDetails.revisionUrl" class="space-y-3" data-confirm data-confirm-title="Request Report Revision?" data-confirm-message="Send this feedback to the organization and return the narrative report for correction?" data-confirm-label="Yes, Request Revision" data-confirm-cancel-label="Keep Editing" data-confirm-variant="warning" @submit="const button = $el.querySelector('[data-revision-submit]'); button.disabled = true; button.textContent = 'Sending…'">@csrf
                                             <label class="block text-sm font-semibold text-slate-800">Reason for revision (sent to the organization)</label>
                                             <div class="flex flex-wrap gap-2">
                                                 <button type="button" @click="const separator = $refs.activityFeedback.value.trim() ? '\n' : ''; $refs.activityFeedback.value += separator + 'Incomplete content'; feedbackLength = $refs.activityFeedback.value.length; $refs.activityFeedback.dispatchEvent(new Event('input', { bubbles: true }));" class="min-h-10 rounded-full border border-amber-300 bg-white px-3 py-1 text-xs font-medium text-amber-900 hover:bg-amber-100">Incomplete content</button>

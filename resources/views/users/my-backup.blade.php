@@ -16,7 +16,7 @@
                 <h2 class="text-sm font-semibold text-gray-900">Create an export</h2>
                 <p class="mt-1 text-xs text-gray-500">Includes GPOAs, planned activities, activity requests, reports, photos, and available document files. Export archives are not counted toward your storage quota.</p>
             </div>
-            <form method="POST" action="{{ route('my-backup.export') }}">
+            <form method="POST" action="{{ route('my-backup.export') }}" data-swal-loading data-swal-loading-title="Preparing data export" data-swal-loading-message="Your organization data archive is being prepared.">
                 @csrf
                 <button type="submit" class="rounded-md bg-amber-700 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-800">Generate backup</button>
             </form>

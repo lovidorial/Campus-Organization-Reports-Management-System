@@ -43,7 +43,7 @@
                         <p class="mt-1 text-xs">Next backup due: <strong>{{ $nextDueAt->timezone(config('app.timezone'))->format('F j, Y g:i A') }}</strong></p>
                     @endif
                 </div>
-                <form action="{{ route('admin.backups.store') }}" method="POST">
+                <form action="{{ route('admin.backups.store') }}" method="POST" data-swal-loading data-swal-loading-title="Creating database backup" data-swal-loading-message="The backup is being created and verified.">
                     @csrf
                     <button type="submit" class="inline-flex min-h-11 items-center justify-center rounded-md bg-amber-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-amber-500">Back up now</button>
                 </form>
@@ -63,26 +63,6 @@
         @endif
     </div>
 
-    @if(session('success'))
-        <div id="backupSuccessToast" class="orgtrack-toast fixed top-4 right-4 z-[60] flex max-w-sm items-start gap-3 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800 shadow-lg transition-[opacity,transform] duration-200" role="status" aria-live="polite">
-            <svg class="mt-0.5 h-5 w-5 shrink-0 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m5 12 4 4L19 6"/></svg>
-            <p class="min-w-0 flex-1">
-                {{ session('success') }}
-                @if(session('download_filename'))
-                    <a href="{{ route('admin.backups.download', ['filename' => session('download_filename')]) }}" class="mt-1 inline-flex font-semibold text-green-700 underline">Download now</a>
-                @endif
-            </p>
-            <button type="button" data-dismiss-success-toast class="-mr-2 -mt-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-green-700 hover:bg-green-100" aria-label="Dismiss success message">&times;</button>
-        </div>
-    @endif
-
-    @if(session('error'))
-        <div class="mb-4 flex items-start gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
-            <p class="flex-1">{{ session('error') }}</p>
-            <button type="button" onclick="this.parentElement.remove()" class="-mr-2 -mt-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-red-700 hover:bg-red-100" aria-label="Dismiss error message">&times;</button>
-        </div>
-    @endif
-
     @if($errors->any())
         <div class="mb-4 flex items-start gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
             <ul class="flex-1 list-disc space-y-1 pl-5">
@@ -97,7 +77,7 @@
     <div class="grid gap-6 lg:grid-cols-2">
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
             <h2 class="text-xl font-semibold text-gray-900 mb-4">Create Backup</h2>
-            <form id="createBackupForm" action="{{ route('admin.backups.store') }}" method="POST">
+            <form id="createBackupForm" action="{{ route('admin.backups.store') }}" method="POST" data-swal-loading data-swal-loading-title="Creating database backup" data-swal-loading-message="The backup is being created and verified.">
                 @csrf
                 <button type="submit" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-amber-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-amber-500">
                     <svg data-loading-spinner class="hidden h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4Z"></path></svg>
@@ -108,7 +88,7 @@
 
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
             <h2 class="text-xl font-semibold text-gray-900 mb-4">Automatic Schedule</h2>
-            <form action="{{ route('admin.backups.schedule') }}" method="POST">
+            <form action="{{ route('admin.backups.schedule') }}" method="POST" data-swal-loading data-swal-loading-title="Saving backup schedule" data-swal-loading-message="Your backup schedule is being updated.">
                 @csrf
                 @method('PUT')
 
@@ -202,30 +182,10 @@
     </div>
 </div>
 
-<div id="deleteBackupModal" class="orgtrack-motion-dialog fixed inset-0 z-50 hidden bg-black/60 p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="delete-backup-title">
-    <div class="orgtrack-motion-dialog-panel absolute left-1/2 top-1/2 w-[calc(100%-24px)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-xl bg-white p-5 shadow-2xl sm:p-6">
-        <div class="flex items-start gap-3">
-            <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-700">
-                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 7h12m-10 0 .7 13h6.6L16 7M9 7V4h6v3m-5 4v5m4-5v5"/></svg>
-            </span>
-            <div>
-                <h2 id="delete-backup-title" class="text-lg font-bold text-gray-900">Delete backup archive?</h2>
-                <p class="mt-1 text-sm text-gray-600">Are you sure you want to delete this backup? This action cannot be undone.</p>
-            </div>
-        </div>
-        <div class="mt-4 rounded-lg bg-gray-50 p-3">
-            <p class="text-[10px] font-semibold uppercase tracking-wide text-gray-500">BACKUP FILE</p>
-            <p id="deleteBackupFilename" class="mt-1 break-all text-sm font-semibold text-gray-900"></p>
-            <p class="mt-1 text-xs text-gray-600">Size: <span id="deleteBackupSize"></span></p>
-        </div>
-        <form id="deleteBackupForm" action="" method="POST" class="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            @csrf
-            @method('DELETE')
-            <button type="button" data-close-delete-backup class="inline-flex min-h-11 items-center justify-center rounded-md border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Cancel</button>
-            <button type="submit" data-delete-backup-submit class="inline-flex min-h-11 items-center justify-center rounded-md bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800">Delete backup</button>
-        </form>
-    </div>
-</div>
+<form id="deleteBackupForm" action="" method="POST" class="hidden" data-confirm data-confirm-title="Delete Backup?" data-confirm-message="Are you sure you want to delete this backup? This action cannot be undone." data-confirm-label="Yes, Delete" data-confirm-variant="danger">
+    @csrf
+    @method('DELETE')
+</form>
 
 <div id="restoreConfirmModal" class="orgtrack-motion-dialog fixed inset-0 z-50 hidden bg-black/60 p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="restore-modal-title">
     <div class="orgtrack-motion-dialog-panel absolute left-1/2 top-1/2 max-h-[95vh] w-[calc(100%-24px)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl bg-white p-4 shadow-2xl sm:p-6">
@@ -241,17 +201,13 @@
             <p><strong>Backup date:</strong> <span id="restoreBackupDate">Not available</span></p>
         </div>
         <p class="mt-3 text-xs text-gray-600">A safety backup will be created before restoration.</p>
-        <div id="restoreError" class="mt-4 hidden rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert" aria-live="assertive"></div>
         <form id="restoreBackupForm" action="{{ route('admin.backups.restore') }}" method="POST" enctype="multipart/form-data" class="mt-4 space-y-4">
             @csrf
             <input id="restoreBackupFilename" type="hidden" name="backup_filename" value="">
+            <input id="restoreConfirmation" type="hidden" name="confirmation" value="">
             <div>
                 <label for="restoreBackupFile" class="block text-sm font-semibold text-gray-700">ZIP backup (optional when restoring a listed archive)</label>
                 <input id="restoreBackupFile" type="file" name="backup_file" accept=".zip,application/zip" class="mt-1 block w-full rounded border border-gray-300 p-2 text-sm">
-            </div>
-            <div>
-                <label for="restoreConfirmation" class="block text-sm font-semibold text-gray-700">Type RESTORE to continue</label>
-                <input id="restoreConfirmation" type="text" name="confirmation" required autocomplete="off" class="mt-1 block min-h-11 w-full rounded border border-gray-300 px-3 py-2 text-sm">
             </div>
             <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <button type="button" data-close-restore-modal class="min-h-11 rounded border border-gray-300 bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-200">Cancel</button>
@@ -266,42 +222,6 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-    const successToast = document.getElementById('backupSuccessToast');
-    let toastTimer = null;
-    let toastRemaining = 6000;
-    let toastStartedAt = 0;
-
-    const hideSuccessToast = () => {
-        if (!successToast) return;
-        clearTimeout(toastTimer);
-        successToast.classList.add('opacity-0', '-translate-y-2');
-        window.setTimeout(() => successToast.remove(), 200);
-    };
-
-    const startToastTimer = () => {
-        if (!successToast || successToast.matches(':hover') || successToast.contains(document.activeElement)) return;
-        clearTimeout(toastTimer);
-        toastStartedAt = Date.now();
-        toastTimer = window.setTimeout(hideSuccessToast, toastRemaining);
-    };
-
-    if (successToast) {
-        startToastTimer();
-        successToast.addEventListener('pointerenter', () => {
-            clearTimeout(toastTimer);
-            toastRemaining = Math.max(0, toastRemaining - (Date.now() - toastStartedAt));
-        });
-        successToast.addEventListener('pointerleave', startToastTimer);
-        successToast.addEventListener('focusin', () => {
-            clearTimeout(toastTimer);
-            toastRemaining = Math.max(0, toastRemaining - (Date.now() - toastStartedAt));
-        });
-        successToast.addEventListener('focusout', (event) => {
-            if (!successToast.contains(event.relatedTarget)) startToastTimer();
-        });
-        successToast.querySelector('[data-dismiss-success-toast]')?.addEventListener('click', hideSuccessToast);
-    }
-
     const createBackupForm = document.getElementById('createBackupForm');
     createBackupForm?.addEventListener('submit', () => {
         const button = createBackupForm.querySelector('button[type="submit"]');
@@ -321,31 +241,17 @@ document.addEventListener('DOMContentLoaded', () => {
         if (restoreRunning) resetRestoreState();
     });
 
-    const deleteModal = document.getElementById('deleteBackupModal');
     const deleteForm = document.getElementById('deleteBackupForm');
-    const deleteFilename = document.getElementById('deleteBackupFilename');
-    const deleteSize = document.getElementById('deleteBackupSize');
-    const deleteSubmit = deleteForm?.querySelector('[data-delete-backup-submit]');
-    const closeDeleteModal = () => deleteModal?.classList.add('hidden');
-
     document.querySelectorAll('[data-open-delete-backup]').forEach((button) => {
         button.addEventListener('click', () => {
-            deleteFilename.textContent = button.dataset.filename || '';
-            deleteSize.textContent = button.dataset.size || '';
+            if (button.disabled) return;
             deleteForm.action = button.dataset.action || '';
-            deleteSubmit.disabled = false;
-            deleteSubmit.textContent = 'Delete backup';
-            deleteModal.classList.remove('hidden');
-            deleteModal.querySelector('[data-close-delete-backup]')?.focus();
+            deleteForm.dataset.confirmMessage = `Are you sure you want to delete ${button.dataset.filename || 'this backup'}${button.dataset.size ? ` (${button.dataset.size})` : ''}? This action cannot be undone.`;
+            deleteForm.requestSubmit();
         });
     });
-    deleteModal?.querySelectorAll('[data-close-delete-backup]').forEach((button) => button.addEventListener('click', closeDeleteModal));
-    deleteModal?.addEventListener('click', (event) => {
-        if (event.target === deleteModal) closeDeleteModal();
-    });
     deleteForm?.addEventListener('submit', () => {
-        deleteSubmit.disabled = true;
-        deleteSubmit.textContent = 'Deleting…';
+        window.OrgTrackAlerts.showLoading('Deleting backup', 'The backup archive is being removed.');
     });
 
     const modal = document.getElementById('restoreConfirmModal');
@@ -356,7 +262,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const confirmation = document.getElementById('restoreConfirmation');
     const restoreForm = document.getElementById('restoreBackupForm');
     const restoreSubmit = restoreForm?.querySelector('[data-restore-submit]');
-    const restoreError = document.getElementById('restoreError');
     let restoreRunning = false;
 
     const resetRestoreState = () => {
@@ -369,19 +274,23 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    const showRestoreError = (message) => {
-        restoreError.textContent = message;
-        restoreError.classList.remove('hidden');
-    };
-
     restoreForm?.addEventListener('submit', async (event) => {
         event.preventDefault();
-        restoreError.textContent = '';
-        restoreError.classList.add('hidden');
+        if (restoreRunning) return;
+        const confirmed = await window.OrgTrackAlerts.showConfirmation({
+            title: 'Restore Backup?',
+            message: 'This will replace the current data with the selected backup. A safety backup will be created before restoration.',
+            label: 'Yes, Restore',
+            variant: 'danger',
+            type: 'RESTORE',
+        });
+        if (!confirmed) return;
+        confirmation.value = 'RESTORE';
         restoreForm.querySelectorAll('[data-close-restore-modal]').forEach((button) => { button.disabled = true; });
         restoreSubmit.disabled = true;
         restoreSubmit.querySelector('[data-loading-label]').textContent = "Restoring… this can take several minutes. Please don't close this page.";
         restoreSubmit.querySelector('[data-loading-spinner]').classList.remove('hidden');
+        window.OrgTrackAlerts.showLoading('Restoring backup', 'This can take several minutes. Do not close this page.');
 
         try {
             const formData = new FormData(restoreForm);
@@ -407,8 +316,9 @@ document.addEventListener('DOMContentLoaded', () => {
             restoreRunning = false;
             window.location = payload.redirect || window.location.href;
         } catch (error) {
+            window.OrgTrackAlerts.closeLoading();
             resetRestoreState();
-            showRestoreError(error.message || 'The backup could not be restored. Please try again.');
+            window.OrgTrackAlerts.showError(error.message || 'The backup could not be restored. Please try again.');
         }
     });
 
@@ -418,20 +328,15 @@ document.addEventListener('DOMContentLoaded', () => {
         event.returnValue = '';
     });
 
-    document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && deleteModal && !deleteModal.classList.contains('hidden')) closeDeleteModal();
-    });
-
     document.querySelectorAll('[data-open-backup-restore]').forEach((button) => {
         button.addEventListener('click', () => {
             filename.value = button.dataset.filename;
             name.textContent = button.dataset.filename || 'Selected backup';
             date.textContent = button.dataset.date;
             file.value = '';
-            restoreError.textContent = '';
-            restoreError.classList.add('hidden');
+            confirmation.value = '';
             modal.classList.remove('hidden');
-            confirmation.focus();
+            restoreSubmit.focus();
         });
     });
 
@@ -440,8 +345,7 @@ document.addEventListener('DOMContentLoaded', () => {
         name.textContent = 'Choose a ZIP file.';
         date.textContent = 'Not available';
         file.value = '';
-        restoreError.textContent = '';
-        restoreError.classList.add('hidden');
+        confirmation.value = '';
         modal.classList.remove('hidden');
         file.focus();
     });

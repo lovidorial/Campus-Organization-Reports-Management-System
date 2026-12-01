@@ -365,7 +365,7 @@
                     </select>
                 </div>
                 <button type="submit" form="sidebar-logout-form" class="mt-1 block w-full rounded-md px-2 py-1.5 text-left text-sm text-white transition">Logout</button>
-                <form id="sidebar-logout-form" action="{{ route('logout') }}" method="POST" class="hidden">@csrf</form>
+                <form id="sidebar-logout-form" action="{{ route('logout') }}" method="POST" class="hidden" data-logout-confirm>@csrf</form>
             </div>
         </div>
     </aside>
@@ -439,18 +439,6 @@
 
         <!-- Page Content -->
         <main class="orgtrack-main-content min-w-0 max-w-full p-3 md:p-8 w-full mx-auto md:max-w-7xl">
-            @if(session('success'))
-                <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-lg mb-5 flex items-center justify-between">
-                    <span>{{ session('success') }}</span>
-                    <button onclick="this.parentElement.remove()" class="text-green-700 font-bold ml-4">&times;</button>
-                </div>
-            @endif
-            @if(session('error'))
-                <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg mb-5 flex items-center justify-between">
-                    <span>{{ session('error') }}</span>
-                    <button onclick="this.parentElement.remove()" class="text-red-700 font-bold ml-4">&times;</button>
-                </div>
-            @endif
             @if($errors->any())
                 <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg mb-5">
                     <ul class="list-disc list-inside text-sm">
@@ -463,6 +451,7 @@
         </main>
     </div>
 </div>
+<x-flash-messages />
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -491,7 +480,6 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 @include('partials.file-viewer-modal')
-@include('components.confirm-modal')
 @stack('scripts')
 </body>
 </html>

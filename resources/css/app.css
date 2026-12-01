@@ -71,7 +71,7 @@ body[data-interface] {
 }
 
 body[data-interface] #sidebar {
-    background: linear-gradient(180deg, #2b211c 0%, #211b18 100%) !important;
+    background: radial-gradient(circle at 100% 0%, #e65100 0%, rgb(230 81 0 / 0%) 60%), linear-gradient(180deg, #3a1a06 0%, #2a1204 100%) !important;
     border-right: 1px solid rgb(255 255 255 / 8%);
     box-shadow: 8px 0 24px rgb(23 30 36 / 8%);
 }
@@ -481,12 +481,13 @@ body[data-interface="admin"] main :is(input, select, textarea):focus {
             scale: 0.98;
         }
     }
+}
 
-    html[data-theme="dark"] {
-        color-scheme: dark;
-    }
+html[data-theme="dark"] {
+    color-scheme: dark;
+}
 
-    html[data-theme="dark"] body[data-interface] {
+html[data-theme="dark"] body[data-interface] {
         --orgtrack-canvas: #0b1220;
         --orgtrack-surface: #141e2b;
         --orgtrack-surface-muted: #1b2938;
@@ -499,7 +500,6 @@ body[data-interface="admin"] main :is(input, select, textarea):focus {
         --orgtrack-border: #394a5c;
         background-color: var(--orgtrack-canvas);
         color: var(--orgtrack-ink);
-        transition: background-color 180ms ease, color 180ms ease;
     }
 
     html[data-theme="dark"] body[data-interface] header.bg-white,
@@ -787,4 +787,3 @@ body[data-interface="admin"] main :is(input, select, textarea):focus {
             transition: background-color 180ms ease, color 180ms ease;
         }
     }
-}

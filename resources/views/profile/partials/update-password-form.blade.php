@@ -1,5 +1,5 @@
 <section>
-    <form method="post" action="{{ route('password.update') }}" class="mt-6 space-y-6">
+    <form method="post" action="{{ route('password.update') }}" class="mt-6 space-y-6" data-swal-loading data-swal-loading-title="Updating password" data-swal-loading-message="Your password is being changed securely.">
         @csrf
         @method('put')
 
@@ -36,8 +36,5 @@
             </div>
         </div>
 
-        @if (session('status') === 'password-updated')
-            <p class="text-sm text-emerald-600">Saved.</p>
-        @endif
     </form>
 </section>

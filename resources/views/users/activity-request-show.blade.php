@@ -164,7 +164,7 @@
                 @else
                     <p class="mb-2 text-xs text-slate-500">No letter uploaded.</p>
                 @endif
-                <form method="POST" action="{{ route('activity-requests.communication-letter.store', $request) }}" enctype="multipart/form-data" class="mt-3 space-y-2">
+                <form method="POST" action="{{ route('activity-requests.communication-letter.store', $request) }}" enctype="multipart/form-data" class="mt-3 space-y-2" data-swal-loading data-swal-loading-title="Uploading communication letter" data-swal-loading-message="Your document is being checked and uploaded.">
                     @csrf
                     <input type="file" name="communication_letter" accept=".pdf,application/pdf" required class="block w-full text-xs">
                     @error('communication_letter')<p class="text-xs text-red-600">{{ $message }}</p>@enderror

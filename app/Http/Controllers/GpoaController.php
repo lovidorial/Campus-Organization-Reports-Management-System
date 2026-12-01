@@ -95,8 +95,10 @@ class GpoaController extends Controller
         try {
             return response()->json($parser->parse($validated['file'], $validated['school_year']));
         } catch (Throwable $exception) {
+            Log::warning('GPOA import preview failed.', ['exception' => $exception, 'user_id' => $user->id]);
+
             return response()->json([
-                'message' => $exception->getMessage() ?: 'This file could not be read. Choose a valid DOCX or XLSX file.',
+                'message' => 'This file could not be processed. Choose a valid DOCX or XLSX file and try again.',
             ], 422);
         }
     }

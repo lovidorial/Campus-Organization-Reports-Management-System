@@ -51,7 +51,7 @@
             <script type="application/json" id="planned-activities-seed">@json(old('planned_activities', []))</script>
             <script type="application/json" id="gpoa-form-config">@json($gpoaFormConfig)</script>
 
-            <form action="{{ route('gpoa.store') }}" method="POST" enctype="multipart/form-data" class="gpoa-form" id="gpoaForm" data-prevent-double-submit="true" x-data="Object.defineProperties(plannedActivities(), Object.getOwnPropertyDescriptors(window.gpoaImportReview()))" novalidate @submit.prevent="handleSubmit($event)">
+            <form action="{{ route('gpoa.store') }}" method="POST" enctype="multipart/form-data" class="gpoa-form" id="gpoaForm" data-prevent-double-submit="true" data-unsaved-changes data-swal-loading data-swal-loading-title="Submitting GPOA" data-swal-loading-message="Your GPOA and planned activities are being saved." x-data="Object.defineProperties(plannedActivities(), Object.getOwnPropertyDescriptors(window.gpoaImportReview()))" novalidate @submit.prevent="handleSubmit($event)">
                 @csrf
 
                 <section class="form-section">
@@ -162,7 +162,6 @@
                                     <ul class="mt-1 list-disc pl-5"><template x-for="(title, titleIndex) in skippedRows" :key="titleIndex"><li x-text="title"></li></template></ul>
                                 </div>
                                 <p x-show="repeatedTitleHint" x-text="repeatedTitleHint" class="mt-2 text-sm text-sky-800"></p>
-                                <p x-show="importError" x-text="importError" role="alert" class="mt-2 text-sm text-red-700"></p>
                             </div>
                             <template x-if="activities.length === 0">
                                     <p class="help-text">Enter the official planned activity index for this GPOA directly in the form.</p>
@@ -383,7 +382,6 @@
             importNotes: [],
             skippedRows: [],
             repeatedTitleHint: '',
-            importError: '',
             activities: (() => {
                 try {
                     const seed = document.getElementById('planned-activities-seed');
@@ -449,13 +447,14 @@
                 const file = event.target.files[0];
                 if (!file) return;
 
-                this.importError = '';
                 this.importSummary = '';
                 this.importNotes = [];
                 this.skippedRows = [];
                 this.repeatedTitleHint = '';
 
                 this.importing = true;
+                let importFailure = '';
+                window.OrgTrackAlerts?.showLoading('Importing GPOA file', 'The document is being read and checked.');
                 try {
                     const formData = new FormData();
                     formData.append('file', file);
@@ -471,10 +470,12 @@
 
                     this.stageImport(result);
                 } catch (error) {
-                    this.importError = error.message || 'This file could not be read. Choose a valid DOCX or XLSX file.';
+                    importFailure = error.message || 'This file could not be read. Choose a valid DOCX or XLSX file.';
                 } finally {
                     this.importing = false;
                     event.target.value = '';
+                    window.OrgTrackAlerts?.closeLoading();
+                    if (importFailure) window.OrgTrackAlerts?.showError(importFailure, { title: 'Import failed' });
                 }
             },
             removeActivity(index) { this.activities.splice(index, 1); }

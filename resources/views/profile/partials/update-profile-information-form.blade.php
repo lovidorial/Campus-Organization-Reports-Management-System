@@ -3,7 +3,7 @@
         @csrf
     </form>
 
-    <form method="post" action="{{ route('profile.update') }}" class="mt-6" enctype="multipart/form-data">
+    <form method="post" action="{{ route('profile.update') }}" class="mt-6" enctype="multipart/form-data" data-unsaved-changes data-swal-loading data-swal-loading-title="Updating account" data-swal-loading-message="Your account information is being saved.">
         @csrf
         @method('patch')
 
@@ -53,8 +53,5 @@
             <button type="submit" class="rounded-3xl bg-slate-900 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-slate-800">Save</button>
         </div>
 
-        @if (session('status') === 'profile-updated')
-            <p class="mt-4 text-sm text-emerald-600">Saved.</p>
-        @endif
     </form>
 </section>

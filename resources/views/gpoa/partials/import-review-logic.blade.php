@@ -141,6 +141,11 @@ window.gpoaImportReview = () => ({
                 submitButton.textContent = 'Submitting...';
             }
         }
+        delete form.dataset.orgtrackDirty;
+        window.OrgTrackAlerts?.showLoading(
+            this.editingGpoaId ? 'Updating GPOA' : 'Submitting GPOA',
+            'Your GPOA and planned activities are being saved.'
+        );
         form.submit();
     },
     checkSavedDraft() {

@@ -53,7 +53,7 @@
         </script>
         <script type="application/json" id="gpoa-form-config">@json($gpoaFormConfig)</script>
 
-        <form action="{{ route('gpoa.update', $gpoa) }}" method="POST" enctype="multipart/form-data" class="gpoa-form" id="gpoaForm" x-data="Object.defineProperties(plannedActivities(), Object.getOwnPropertyDescriptors(window.gpoaImportReview()))" novalidate @submit.prevent="handleSubmit($event)">
+        <form action="{{ route('gpoa.update', $gpoa) }}" method="POST" enctype="multipart/form-data" class="gpoa-form" id="gpoaForm" data-prevent-double-submit="true" data-unsaved-changes data-swal-loading data-swal-loading-title="Updating GPOA" data-swal-loading-message="Your GPOA and planned activities are being saved." x-data="Object.defineProperties(plannedActivities(), Object.getOwnPropertyDescriptors(window.gpoaImportReview()))" novalidate @submit.prevent="handleSubmit($event)">
             @csrf
             @method('PUT')
 
@@ -118,7 +118,6 @@
                                 <template x-for="(note, noteIndex) in importNotes" :key="noteIndex"><p x-text="note"></p></template>
                             </div>
                             <p x-show="repeatedTitleHint" x-text="repeatedTitleHint" class="mt-2 text-sm text-amber-800"></p>
-                            <p x-show="importError" x-text="importError" role="alert" class="mt-2 text-sm text-red-700"></p>
                         </div>
                         <template x-if="activities.length === 0">
                             <p class="help-text">No planned activities are currently recorded. Add the official activity index rows manually.</p>
@@ -283,7 +282,6 @@
             importSummary: '',
             importNotes: [],
             repeatedTitleHint: '',
-            importError: '',
             activities: (() => {
                 try {
                     const seed = document.getElementById('planned-activities-seed');
@@ -350,12 +348,13 @@
                 const file = event.target.files[0];
                 if (!file) return;
 
-                this.importError = '';
                 this.importSummary = '';
                 this.importNotes = [];
                 this.repeatedTitleHint = '';
 
                 this.importing = true;
+                let importFailure = '';
+                window.OrgTrackAlerts?.showLoading('Importing GPOA file', 'The document is being read and checked.');
                 try {
                     const formData = new FormData();
                     formData.append('file', file);
@@ -371,10 +370,12 @@
 
                     this.stageImport(result);
                 } catch (error) {
-                    this.importError = error.message || 'This file could not be read. Choose a valid DOCX or XLSX file.';
+                    importFailure = error.message || 'This file could not be read. Choose a valid DOCX or XLSX file.';
                 } finally {
                     this.importing = false;
                     event.target.value = '';
+                    window.OrgTrackAlerts?.closeLoading();
+                    if (importFailure) window.OrgTrackAlerts?.showError(importFailure, { title: 'Import failed' });
                 }
             },
             removeActivity(index) { this.activities.splice(index, 1); }
