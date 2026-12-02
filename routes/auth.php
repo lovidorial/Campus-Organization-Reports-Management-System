@@ -20,7 +20,8 @@ Route::middleware('guest')->group(function () {
         ->middleware('throttle:20,1')
         ->name('login.captcha.refresh');
 
-    Route::post('login', [AuthenticatedSessionController::class, 'store']);
+    Route::post('login', [AuthenticatedSessionController::class, 'store'])
+        ->middleware('throttle:10,1');
 
     Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])
         ->name('password.request');

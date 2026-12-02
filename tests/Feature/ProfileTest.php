@@ -91,6 +91,22 @@ class ProfileTest extends TestCase
         $this->assertNotNull($user->refresh()->email_verified_at);
     }
 
+    public function test_changing_email_requires_verification_before_further_protected_access(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->patch('/profile', [
+                'name' => $user->name,
+                'email' => 'updated-email@example.test',
+            ])
+            ->assertRedirect('/profile');
+
+        $this->assertNull($user->refresh()->email_verified_at);
+        $this->get('/profile')
+            ->assertRedirect(route('verification.notice', absolute: false));
+    }
+
     public function test_user_cannot_delete_their_account_or_submitted_data(): void
     {
         $user = User::factory()->create();

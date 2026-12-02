@@ -1,9 +1,9 @@
 <x-app-layout>
     <style>
         .orgtrack-dashboard {
-            --ot-brand: #c6531b;
-            --ot-brand-deep: #8f3d12;
-            --ot-brand-soft: #fdf1e9;
+            --ot-brand: var(--organization-primary, #c6531b);
+            --ot-brand-deep: color-mix(in srgb, var(--ot-brand) 78%, #202b36);
+            --ot-brand-soft: color-mix(in srgb, var(--ot-brand) 10%, white);
             --ot-ink: #1f2937;
             --ot-muted: #64748b;
             --ot-line: #e2e8f0;
@@ -18,7 +18,7 @@
         .orgtrack-dashboard .orgtrack-header-panel {
             border: 1px solid rgba(255, 255, 255, 0.18);
             background: linear-gradient(135deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.04) 100%), linear-gradient(135deg, var(--ot-brand) 0%, var(--ot-brand-deep) 100%);
-            box-shadow: 0 16px 30px rgba(130, 61, 18, 0.18);
+            box-shadow: 0 16px 30px color-mix(in srgb, var(--ot-brand) 20%, transparent);
         }
 
         .orgtrack-dashboard .orgtrack-header-panel .stat-label {
@@ -107,12 +107,15 @@
         </div>
     @endif
 
-    <div class="orgtrack-dashboard max-w-7xl mx-auto">
-
 @php
     $user = auth()->user();
-    $hasThemeColor = preg_match('/^#[0-9a-fA-F]{6}$/', (string) $user->theme_color) === 1;
-    $themeColor = $hasThemeColor ? $user->theme_color : '#e89600';
+    $organizationThemeColor = $user->organization?->theme_color;
+    $hasOrganizationTheme = preg_match('/^#[0-9a-fA-F]{6}$/', (string) $organizationThemeColor) === 1;
+    $hasUserTheme = preg_match('/^#[0-9a-fA-F]{6}$/', (string) $user->theme_color) === 1;
+    $hasThemeColor = $hasOrganizationTheme || $hasUserTheme;
+    $themeColor = $hasOrganizationTheme
+        ? $organizationThemeColor
+        : ($hasUserTheme ? $user->theme_color : '#e89600');
     $themeColorLight = $hasThemeColor
         ? "color-mix(in srgb, {$themeColor} 78%, white)"
         : '#f5a623';
@@ -149,6 +152,7 @@
     $dashboardStatusChart = ['labels' => ['Pending', 'Ongoing', 'Completed', 'Archived'], 'values' => [$activityCounts['Pending'] ?? 0, $activityCounts['Ongoing'] ?? 0, $activityCounts['Completed'] ?? 0, $activityCounts['Archived'] ?? 0]];
 @endphp
 
+    <div class="orgtrack-dashboard max-w-7xl mx-auto" style="--organization-primary: {{ $themeColor }};">
 <div class="orgtrack-welcome orgtrack-header-panel mb-4 rounded-2xl py-3 px-4 text-white md:px-5" style="background: linear-gradient(135deg, {{ $themeColorLight }} 0%, {{ $themeColor }} 100%);">
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
@@ -285,7 +289,7 @@
         </div>
 
         <div class="mt-2 flex h-2.5 w-full overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuenow="{{ $overallPercent }}" aria-valuemin="0" aria-valuemax="100">
-            <span class="progress-bar block min-w-0 h-full transition-all duration-500 w-[var(--overall-percent)]" @style(['--overall-percent' => $overallPercent . '%'])></span>
+            <span class="progress-bar block min-w-0 h-full transition-all duration-500 w-[var(--overall-percent)]" style="--overall-percent: {{ $overallPercent }}%;"></span>
         </div>
     </div>
 

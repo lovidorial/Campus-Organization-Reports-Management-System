@@ -24,7 +24,22 @@ class EmailVerificationTest extends TestCase
 
         $response = $this->actingAs($user)->get('/verify-email');
 
-        $response->assertStatus(200);
+        $response->assertOk()
+            ->assertSee('Your email address is not verified yet.')
+            ->assertSee('Resend Verification Email');
+    }
+
+    public function test_unverified_users_are_redirected_from_protected_pages_to_the_verification_prompt(): void
+    {
+        $user = User::factory()->unverified()->create();
+
+        $this->actingAs($user)
+            ->get('/dashboard')
+            ->assertRedirect(route('verification.notice', absolute: false));
+
+        $this->get(route('verification.notice', absolute: false))
+            ->assertOk()
+            ->assertSee('Verify it before accessing protected OrgTrack pages.');
     }
 
     public function test_email_can_be_verified(): void
@@ -57,6 +72,23 @@ class EmailVerificationTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
+    public function test_revisiting_a_valid_link_does_not_repeat_the_verified_event(): void
+    {
+        $user = User::factory()->unverified()->create();
+        Event::fake();
+        $verificationUrl = URL::temporarySignedRoute(
+            'verification.verify',
+            now()->addMinutes(60),
+            ['id' => $user->id, 'hash' => sha1($user->email)],
+        );
+
+        $this->get($verificationUrl)->assertOk();
+        $this->get($verificationUrl)->assertOk();
+
+        Event::assertDispatchedTimes(Verified::class, 1);
+        $this->assertTrue($user->fresh()->hasVerifiedEmail());
+    }
+
     public function test_email_is_not_verified_with_invalid_hash(): void
     {
         $user = User::factory()->unverified()->create();
@@ -71,7 +103,8 @@ class EmailVerificationTest extends TestCase
             ->assertOk()
             ->assertSee('This confirmation link is invalid or has expired.')
             ->assertSee('Link <span>expired</span>', false)
-            ->assertSee('Resend confirmation email');
+            ->assertDontSee('Resend confirmation email')
+            ->assertDontSee($user->email);
 
         $this->assertFalse($user->fresh()->hasVerifiedEmail());
     }
@@ -123,6 +156,85 @@ class EmailVerificationTest extends TestCase
         $this->get('/login')->assertSee(
             'We sent a confirmation link. Please confirm your identity to continue.'
         );
+    }
+
+    public function test_authenticated_unverified_user_can_resend_a_link(): void
+    {
+        Mail::fake();
+        $user = User::factory()->unverified()->create();
+
+        $this->actingAs($user)
+            ->from('/verify-email')
+            ->post('/email/verification-notification')
+            ->assertRedirect('/verify-email')
+            ->assertSessionHas('status', 'verification-link-sent');
+
+        Mail::assertSent(ConfirmIdentityMail::class, 1);
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_verified_user_cannot_trigger_another_verification_email(): void
+    {
+        Mail::fake();
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->post('/email/verification-notification')
+            ->assertRedirect(route('dashboard', absolute: false));
+
+        Mail::assertNothingOutgoing();
+    }
+
+    public function test_admin_provisioned_account_can_verify_then_sign_in(): void
+    {
+        Mail::fake();
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)
+            ->post(route('admin.organizations.store'), [
+                'name' => 'Verification Test Organization',
+                'type' => 'Major Student Organization',
+                'college' => 'CICS',
+                'sc_president' => '',
+                'description' => '',
+                'term' => '1st Term',
+                'school_year' => '2025-2026',
+                'secretary_name' => 'Verification Test Secretary',
+                'secretary_email' => 'verification-secretary@example.test',
+                'secretary_password' => 'Password123',
+                'secretary_password_confirmation' => 'Password123',
+            ])
+            ->assertRedirect(route('admin.organizations.index'));
+
+        $user = User::query()->where('email', 'verification-secretary@example.test')->firstOrFail();
+        $this->assertNull($user->email_verified_at);
+
+        $this->post('/logout')->assertRedirect('/');
+        $this->withSession(['login_captcha' => 'ABCDE'])
+            ->from('/login')
+            ->post('/login', [
+                'email' => $user->email,
+                'password' => 'Password123',
+                'captcha' => 'ABCDE',
+            ])
+            ->assertRedirect('/login');
+        $this->assertGuest();
+
+        Mail::assertSent(ConfirmIdentityMail::class, 1);
+        $verificationUrl = Mail::sent(ConfirmIdentityMail::class)->first()->verificationUrl;
+        $this->get($verificationUrl)
+            ->assertOk()
+            ->assertSee('Your identity is confirmed. You can now sign in to OrgTrack.');
+        $this->assertTrue($user->fresh()->hasVerifiedEmail());
+
+        $this->withSession(['login_captcha' => 'ABCDE'])
+            ->post('/login', [
+                'email' => $user->email,
+                'password' => 'Password123',
+                'captcha' => 'ABCDE',
+            ])
+            ->assertRedirect(route('dashboard', absolute: false));
+        $this->assertAuthenticatedAs($user);
     }
 
     public function test_admin_with_null_verification_timestamp_can_log_in(): void
@@ -188,7 +300,7 @@ class EmailVerificationTest extends TestCase
         $this->get($url)
             ->assertOk()
             ->assertSee('Check your <span>email</span>', false)
-            ->assertSee('The new link expires in 60 minutes.');
+            ->assertSee('If sent, the new link expires in 60 minutes.');
     }
 
     public function test_resend_does_not_send_to_a_mismatched_email(): void
@@ -198,7 +310,9 @@ class EmailVerificationTest extends TestCase
 
         $this->post(URL::temporarySignedRoute('verification.resend', now()->addMinutes(60), ['id' => $user->id]), [
             'email' => 'someone-else@example.com',
-        ])->assertSessionHas('verification-status');
+        ])->assertSessionHas('verification-status')
+            ->assertSessionMissing('verification_user_id')
+            ->assertSessionMissing('verification_email');
 
         Mail::assertNothingOutgoing();
     }
@@ -265,7 +379,7 @@ class EmailVerificationTest extends TestCase
             ->once()
             ->with('Failed to dispatch identity verification email.', \Mockery::on(
                 fn (array $context): bool => $context['user_id'] === $user->id
-                    && $context['exception'] instanceof \RuntimeException,
+                    && $context['exception'] === \RuntimeException::class,
             ));
 
         $this->withSession(['login_captcha' => 'ABCDE'])

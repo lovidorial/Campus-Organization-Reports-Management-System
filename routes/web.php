@@ -54,7 +54,7 @@ if (app()->environment('local')) {
     })->name('mail-preview.identity-confirmation');
 }
 
-Route::middleware(['auth', 'account.active', \App\Http\Middleware\EnforceOrganizationStorageLimit::class])->group(function () {
+Route::middleware(['auth', 'account.active', 'verified', \App\Http\Middleware\EnforceOrganizationStorageLimit::class])->group(function () {
 
     Route::get('/terms', [\App\Http\Controllers\TermsController::class, 'show'])->name('terms.accept');
     Route::post('/terms/accept', [\App\Http\Controllers\TermsController::class, 'accept'])->name('terms.accept.store');

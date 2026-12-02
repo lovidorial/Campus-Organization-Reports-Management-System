@@ -116,7 +116,7 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>
                 </div>
                 <h1 id="identity-result-heading" class="identity-result-heading">Check your <span>email</span></h1>
-                <p class="identity-result-copy">If this account can be verified, a confirmation link has been sent. The new link expires in 60 minutes.</p>
+                <p class="identity-result-copy">If the details match an eligible account, a confirmation link will be sent. If sent, the new link expires in 60 minutes.</p>
                 <div class="identity-actions">
                     <a href="{{ route('login') }}" class="identity-primary">Go to login <span aria-hidden="true">&rarr;</span></a>
                 </div>

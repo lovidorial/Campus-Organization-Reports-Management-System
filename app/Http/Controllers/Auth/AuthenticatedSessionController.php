@@ -27,7 +27,6 @@ class AuthenticatedSessionController extends Controller
         $lockoutIp = $request->session()->get('login_lockout_ip');
 
         if (! is_numeric($lockoutExpiresAt)
-            || (int) $lockoutExpiresAt <= $serverNow
             || $lockoutIp !== $request->ip()
             || ! is_string($lockedEmail)
             || $lockedEmail === '') {
@@ -38,6 +37,12 @@ class AuthenticatedSessionController extends Controller
             ]);
             $lockoutExpiresAt = 0;
             $lockedEmail = '';
+        } elseif ((int) $lockoutExpiresAt <= $serverNow) {
+            $request->session()->forget([
+                'login_lockout_expires_at',
+                'login_lockout_email',
+                'login_lockout_ip',
+            ]);
         }
 
         $loginEmail = old('email', $lockedEmail);
@@ -82,12 +87,8 @@ class AuthenticatedSessionController extends Controller
             && hash_equals(strtoupper($expectedCaptcha), strtoupper($providedCaptcha));
 
         if (! $captchaIsValid) {
-            $lockoutSeconds = $request->recordFailedAttempt();
+            $request->recordFailedAttempt();
             $request->session()->put('login_captcha', $this->generateCaptcha());
-
-            if ($lockoutSeconds !== null) {
-                $request->ensureIsNotRateLimited();
-            }
 
             return back()
                 ->withErrors(['captcha' => 'The captcha code is incorrect.'])
@@ -114,7 +115,8 @@ class AuthenticatedSessionController extends Controller
         if ($isAdmin) {
             return redirect()->to($intendedUrl && $intendedIsAdmin
                 ? $intendedUrl
-                : route('admin.dashboard', absolute: false));
+                : route('admin.dashboard', absolute: false))
+                ->with('success', 'Login successful.');
         }
 
         if ($user->role === 'user') {
@@ -130,7 +132,8 @@ class AuthenticatedSessionController extends Controller
 
             return redirect()->to($intendedUrl && ! $intendedIsAdmin
                 ? $intendedUrl
-                : route('dashboard', absolute: false));
+                : route('dashboard', absolute: false))
+                ->with('success', 'Login successful.');
         }
 
         Auth::guard('web')->logout();

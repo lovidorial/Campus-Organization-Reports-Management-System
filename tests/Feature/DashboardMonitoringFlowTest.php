@@ -7,6 +7,7 @@ use App\Models\ActivityRequest;
 use App\Models\DocumentDeadline;
 use App\Models\Gpoa;
 use App\Models\GpoaActivity;
+use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -84,6 +85,28 @@ class DashboardMonitoringFlowTest extends TestCase
         $response->assertSee('System default');
         $response->assertSee('Light mode');
         $response->assertSee('Dark mode');
+    }
+
+    public function test_dashboard_uses_saved_organization_theme_without_changing_it(): void
+    {
+        $organization = Organization::create([
+            'name' => 'Theme Test Organization',
+            'type' => 'Minor Student Organization',
+            'college' => 'CICS',
+            'theme_color' => '#164e63',
+            'is_active' => true,
+        ]);
+        $user = User::factory()->create([
+            'role' => 'user',
+            'organization_id' => $organization->id,
+            'theme_color' => '#b45309',
+        ]);
+
+        $response = $this->actingAs($user)->get(route('dashboard'));
+
+        $response->assertOk();
+        $this->assertMatchesRegularExpression('/--organization-primary:\\s*#164e63/', $response->getContent());
+        $this->assertSame('#164e63', $organization->fresh()->theme_color);
     }
 
     public function test_dashboard_status_cards_have_correct_counts_links_and_archived_note(): void

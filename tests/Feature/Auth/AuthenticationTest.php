@@ -68,29 +68,33 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_unknown_email_and_wrong_password_have_distinct_messages(): void
+    public function test_unknown_email_and_wrong_password_have_the_same_message(): void
     {
-        $this->withSession(['login_captcha' => 'ABCDE'])
+        $unknownEmailResponse = $this->withSession(['login_captcha' => 'ABCDE'])
             ->from('/login')
             ->post('/login', [
                 'email' => 'missing@example.com',
                 'password' => 'wrong-password',
                 'captcha' => 'ABCDE',
             ])
-            ->assertSessionHasErrors(['email' => 'No account found with this email.']);
+            ->assertSessionHasErrors(['email' => 'Invalid email or password.']);
 
         $user = User::factory()->create();
-        $this->withSession(['login_captcha' => 'ABCDE'])
+        $wrongPasswordResponse = $this->withSession(['login_captcha' => 'ABCDE'])
             ->from('/login')
             ->post('/login', [
                 'email' => $user->email,
                 'password' => 'wrong-password',
                 'captcha' => 'ABCDE',
             ])
-            ->assertSessionHasErrors(['password' => 'Incorrect password.']);
+            ->assertSessionHasErrors(['email' => 'Invalid email or password.']);
+
+        $unknownError = $unknownEmailResponse->getSession()->get('errors')->getBag('default')->first('email');
+        $wrongPasswordError = $wrongPasswordResponse->getSession()->get('errors')->getBag('default')->first('email');
+        $this->assertSame($unknownError, $wrongPasswordError);
     }
 
-    public function test_wrong_password_login_page_displays_the_error_only_once(): void
+    public function test_wrong_password_login_page_displays_the_lockout_notice_once(): void
     {
         $user = User::factory()->create();
 
@@ -103,9 +107,17 @@ class AuthenticationTest extends TestCase
             ])
             ->assertRedirect('/login');
 
-        $page = $this->get('/login')->assertOk()->assertSee('Incorrect password.');
+        $page = $this->get('/login')
+            ->assertOk()
+            ->assertSee('Login Temporarily Restricted')
+            ->assertSee('Invalid email or password.')
+            ->assertSee('Too many unsuccessful login attempts. Please wait before trying again.');
 
-        $this->assertSame(1, substr_count($page->getContent(), 'Incorrect password.'));
+        $this->assertSame(
+            1,
+            substr_count($page->getContent(), 'Too many unsuccessful login attempts. Please wait before trying again.')
+        );
+        $this->assertSame(1, substr_count($page->getContent(), 'Invalid email or password.'));
     }
 
     public function test_empty_and_invalid_email_fields_have_individual_validation_messages(): void
@@ -143,66 +155,75 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_fifth_failed_login_attempt_starts_one_minute_lockout_and_sixth_is_rejected(): void
+    public function test_progressive_lockout_duration_matches_the_first_six_failed_attempts(): void
     {
-        $user = User::factory()->create();
+        Carbon::setTestNow('2026-10-19 12:00:00');
 
-        for ($attempt = 0; $attempt < 5; $attempt++) {
-            $this->withSession(['login_captcha' => 'ABCDE'])
-                ->from('/login')
-                ->post('/login', [
-                    'email' => $user->email,
-                    'password' => 'wrong-password',
-                    'captcha' => 'ABCDE',
-                ])
-                ->assertRedirect('/login')
-                ->assertSessionHasErrors($attempt === 4 ? 'email' : 'password');
+        try {
+            $user = User::factory()->create();
+            $expectedDurations = [30, 90, 150, 210, 270, 330];
+
+            foreach ($expectedDurations as $index => $duration) {
+                $this->withSession(['login_captcha' => 'ABCDE'])
+                    ->from('/login')
+                    ->post('/login', [
+                        'email' => $user->email,
+                        'password' => 'wrong-password',
+                        'captcha' => 'ABCDE',
+                    ])
+                    ->assertRedirect('/login')
+                    ->assertSessionHasErrors(['email' => 'Invalid email or password.']);
+
+                $lockoutExpiresAt = session('login_lockout_expires_at');
+                $this->assertSame(now()->timestamp + $duration, $lockoutExpiresAt);
+                $this->assertSame($user->email, session('login_lockout_email'));
+                $formattedDuration = sprintf('%02d:%02d', intdiv($duration, 60), $duration % 60);
+
+                $this->get('/login')
+                    ->assertOk()
+                    ->assertSee('Login Temporarily Restricted')
+                    ->assertSee($formattedDuration)
+                    ->assertSee("loginLockoutCountdown({$lockoutExpiresAt},", false);
+
+                $this->withSession(['login_captcha' => 'ABCDE'])
+                    ->from('/login')
+                    ->post('/login', [
+                        'email' => $user->email,
+                        'password' => 'password',
+                        'captcha' => 'ABCDE',
+                    ])
+                    ->assertRedirect('/login')
+                    ->assertSessionHasErrors([
+                        'email' => 'Too many unsuccessful login attempts. Please wait before trying again.',
+                    ]);
+                $this->assertGuest();
+
+                if ($index < array_key_last($expectedDurations)) {
+                    Carbon::setTestNow(now()->addSeconds($duration));
+                    $this->get('/login')
+                        ->assertOk()
+                        ->assertSee('Restriction expired')
+                        ->assertSee('You may now try logging in again.');
+                }
+            }
+        } finally {
+            Carbon::setTestNow();
         }
-
-        $this->assertSame(now()->timestamp + 60, session('login_lockout_expires_at'));
-        $this->assertSame($user->email, session('login_lockout_email'));
-
-        $response = $this->withSession(['login_captcha' => 'ABCDE'])
-            ->from('/login')
-            ->post('/login', [
-                'email' => $user->email,
-                'password' => 'wrong-password',
-                'captcha' => 'ABCDE',
-            ]);
-
-        $response->assertStatus(302)
-            ->assertRedirect('/login')
-            ->assertSessionHasErrors(['email' => 'Too many attempts. Try again in 1 minute.']);
-
-        $lockoutPage = $this->get('/login')->assertOk();
-        $lockoutExpiresAt = session('login_lockout_expires_at');
-        $lockoutPage->assertSee('Login Temporarily Restricted')
-            ->assertSee('Too many unsuccessful login attempts. Please wait before trying again.')
-            ->assertSee("loginLockoutCountdown({$lockoutExpiresAt},", false)
-            ->assertSee('disabled', false);
-
-        $this->get('/login')
-            ->assertOk()
-            ->assertSee("loginLockoutCountdown({$lockoutExpiresAt},", false)
-            ->assertSee('Login Temporarily Restricted');
-        $this->assertSame($lockoutExpiresAt, session('login_lockout_expires_at'));
     }
 
     public function test_wrong_captchas_count_toward_login_lockout(): void
     {
         $user = User::factory()->create();
 
-        for ($attempt = 0; $attempt < 5; $attempt++) {
-            $this->withSession(['login_captcha' => 'ABCDE'])
-                ->from('/login')
-                ->post('/login', [
-                    'email' => $user->email,
-                    'password' => 'password',
-                    'captcha' => 'ZZZZZ',
-                ])
-                ->assertRedirect('/login')
-                ->assertSessionHasErrors($attempt === 4 ? 'email' : 'captcha');
-        }
+        $this->withSession(['login_captcha' => 'ABCDE'])
+            ->from('/login')
+            ->post('/login', [
+                'email' => $user->email,
+                'password' => 'password',
+                'captcha' => 'ZZZZZ',
+            ])
+            ->assertRedirect('/login')
+            ->assertSessionHasErrors(['captcha' => 'The captcha code is incorrect.']);
 
         $response = $this->withSession(['login_captcha' => 'ABCDE'])
             ->from('/login')
@@ -214,35 +235,42 @@ class AuthenticationTest extends TestCase
 
         $response->assertStatus(302)
             ->assertRedirect('/login')
-            ->assertSessionHasErrors('email');
-        $this->assertStringContainsString('Too many attempts', session('errors')->first('email'));
+            ->assertSessionHasErrors([
+                'email' => 'Too many unsuccessful login attempts. Please wait before trying again.',
+            ]);
+        $this->assertGuest();
     }
 
     public function test_refreshing_the_captcha_does_not_reset_login_attempts(): void
     {
         $user = User::factory()->create();
-        $this->withSession(['login_captcha' => 'ABCDE']);
 
-        for ($attempt = 0; $attempt < 4; $attempt++) {
-            $captcha = session('login_captcha');
-            $this->from('/login')
-                ->post('/login', [
-                    'email' => $user->email,
-                    'password' => 'wrong-password',
-                    'captcha' => $captcha,
-                ])
-                ->assertSessionHasErrors(['password' => 'Incorrect password.']);
-
-            $this->get(route('login.captcha.refresh'))->assertOk();
-        }
-
-        $this->from('/login')
+        $this->withSession(['login_captcha' => 'ABCDE'])
+            ->from('/login')
             ->post('/login', [
                 'email' => $user->email,
                 'password' => 'wrong-password',
-                'captcha' => session('login_captcha'),
+                'captcha' => 'ABCDE',
             ])
-            ->assertSessionHasErrors(['email' => 'Too many attempts. Try again in 1 minute.']);
+            ->assertSessionHasErrors(['email' => 'Invalid email or password.']);
+
+        $lockoutExpiresAt = session('login_lockout_expires_at');
+        $this->get(route('login.captcha.refresh'))->assertOk();
+        $this->assertSame($lockoutExpiresAt, session('login_lockout_expires_at'));
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee("loginLockoutCountdown({$lockoutExpiresAt},", false);
+
+        $this->withSession(['login_captcha' => 'ABCDE'])
+            ->from('/login')
+            ->post('/login', [
+                'email' => $user->email,
+                'password' => 'password',
+                'captcha' => 'ABCDE',
+            ])
+            ->assertSessionHasErrors([
+                'email' => 'Too many unsuccessful login attempts. Please wait before trying again.',
+            ]);
     }
 
     public function test_lockout_progresses_after_expiry_and_survives_a_new_session(): void
@@ -251,17 +279,6 @@ class AuthenticationTest extends TestCase
 
         try {
             $email = User::factory()->create()->email;
-            for ($attempt = 0; $attempt < 4; $attempt++) {
-                $response = $this->withSession(['login_captcha' => 'ABCDE'])
-                    ->from('/login')
-                    ->post('/login', [
-                        'email' => $email,
-                        'password' => 'wrong-password',
-                        'captcha' => 'ABCDE',
-                    ]);
-                $response->assertSessionHasErrors(['password' => 'Incorrect password.']);
-            }
-
             $this->withSession(['login_captcha' => 'ABCDE'])
                 ->from('/login')
                 ->post('/login', [
@@ -269,46 +286,37 @@ class AuthenticationTest extends TestCase
                     'password' => 'wrong-password',
                     'captcha' => 'ABCDE',
                 ])
-                ->assertSessionHasErrors(['email' => 'Too many attempts. Try again in 1 minute.']);
+                ->assertSessionHasErrors(['email' => 'Invalid email or password.']);
+            $expiresAt = session('login_lockout_expires_at');
+            $this->assertSame(now()->timestamp + 30, $expiresAt);
 
             $this->flushSession();
             $this->withSession(['login_captcha' => 'ABCDE'])
                 ->from('/login')
                 ->post('/login', [
                     'email' => $email,
-                    'password' => 'wrong-password',
+                    'password' => 'password',
                     'captcha' => 'ABCDE',
                 ])
-                ->assertSessionHasErrors(['email' => 'Too many attempts. Try again in 1 minute.']);
+                ->assertSessionHasErrors([
+                    'email' => 'Too many unsuccessful login attempts. Please wait before trying again.',
+                ]);
+            $this->assertGuest();
+            $this->assertSame($expiresAt, session('login_lockout_expires_at'));
 
-            Carbon::setTestNow(now()->addMinute());
+            Carbon::setTestNow(now()->addSeconds(30));
+            $this->get('/login')
+                ->assertOk()
+                ->assertSee('Restriction expired');
             $this->withSession(['login_captcha' => 'ABCDE'])
-                ->from('/login')
                 ->post('/login', [
                     'email' => $email,
-                    'password' => 'wrong-password',
+                    'password' => 'password',
                     'captcha' => 'ABCDE',
                 ])
-                ->assertSessionHasErrors(['email' => 'Too many attempts. Try again in 2 minutes.']);
-
-            $this->withSession(['login_captcha' => 'ABCDE'])
-                ->from('/login')
-                ->post('/login', [
-                    'email' => $email,
-                    'password' => 'wrong-password',
-                    'captcha' => 'ABCDE',
-                ])
-                ->assertSessionHasErrors(['email' => 'Too many attempts. Try again in 2 minutes.']);
-
-            Carbon::setTestNow(now()->addMinutes(2));
-            $this->withSession(['login_captcha' => 'ABCDE'])
-                ->from('/login')
-                ->post('/login', [
-                    'email' => $email,
-                    'password' => 'wrong-password',
-                    'captcha' => 'ABCDE',
-                ])
-                ->assertSessionHasErrors(['email' => 'Too many attempts. Try again in 3 minutes.']);
+                ->assertRedirect(route('dashboard', absolute: false))
+                ->assertSessionHas('success', 'Login successful.');
+            $this->assertAuthenticated();
         } finally {
             Carbon::setTestNow();
         }
@@ -318,16 +326,14 @@ class AuthenticationTest extends TestCase
     {
         $user = User::factory()->create();
 
-        for ($attempt = 0; $attempt < 4; $attempt++) {
-            $this->withSession(['login_captcha' => 'ABCDE'])
-                ->from('/login')
-                ->post('/login', [
-                    'email' => $user->email,
-                    'password' => 'wrong-password',
-                    'captcha' => 'ABCDE',
-                ])
-                ->assertSessionHasErrors(['password' => 'Incorrect password.']);
-        }
+        $this->withSession(['login_captcha' => 'ABCDE'])
+            ->from('/login')
+            ->post('/login', [
+                'email' => $user->email,
+                'password' => 'wrong-password',
+                'captcha' => 'ABCDE',
+            ])
+            ->assertSessionHasErrors(['email' => 'Invalid email or password.']);
 
         $this->withSession(['login_captcha' => 'ABCDE'])
             ->from('/login')
@@ -336,14 +342,17 @@ class AuthenticationTest extends TestCase
                 'password' => 'wrong-password',
                 'captcha' => 'ABCDE',
             ])
-            ->assertSessionHasErrors(['email' => 'Too many attempts. Try again in 1 minute.']);
+            ->assertSessionHasErrors([
+                'email' => 'Too many unsuccessful login attempts. Please wait before trying again.',
+            ]);
     }
 
     public function test_successful_login_resets_failed_attempts(): void
     {
+        Carbon::setTestNow('2026-10-19 12:00:00');
         $user = User::factory()->create();
 
-        for ($attempt = 0; $attempt < 4; $attempt++) {
+        try {
             $this->withSession(['login_captcha' => 'ABCDE'])
                 ->from('/login')
                 ->post('/login', [
@@ -351,38 +360,56 @@ class AuthenticationTest extends TestCase
                     'password' => 'wrong-password',
                     'captcha' => 'ABCDE',
                 ])
-                ->assertSessionHasErrors(['password' => 'Incorrect password.']);
+                ->assertSessionHasErrors(['email' => 'Invalid email or password.']);
+
+            Carbon::setTestNow(now()->addSeconds(30));
+            $this->withSession(['login_captcha' => 'ABCDE'])
+                ->post('/login', [
+                    'email' => $user->email,
+                    'password' => 'password',
+                    'captcha' => 'ABCDE',
+                ])
+                ->assertRedirect(route('dashboard', absolute: false))
+                ->assertSessionHas('success', 'Login successful.');
+            $this->assertAuthenticatedAs($user);
+
+            $this->post('/logout');
+            $this->withSession(['login_captcha' => 'ABCDE'])
+                ->from('/login')
+                ->post('/login', [
+                    'email' => $user->email,
+                    'password' => 'wrong-password',
+                    'captcha' => 'ABCDE',
+                ])
+                ->assertSessionHasErrors(['email' => 'Invalid email or password.']);
+
+            $this->assertSame(now()->timestamp + 30, session('login_lockout_expires_at'));
+        } finally {
+            Carbon::setTestNow();
         }
+    }
 
-        $this->withSession(['login_captcha' => 'ABCDE'])
-            ->post('/login', [
-                'email' => $user->email,
-                'password' => 'password',
-                'captcha' => 'ABCDE',
-            ])
-            ->assertRedirect(route('dashboard', absolute: false));
-        $this->assertAuthenticatedAs($user);
-
-        $this->post('/logout');
-        for ($attempt = 0; $attempt < 4; $attempt++) {
+    public function test_login_is_also_throttled_by_ip_across_distinct_accounts(): void
+    {
+        for ($attempt = 0; $attempt < 10; $attempt++) {
             $this->withSession(['login_captcha' => 'ABCDE'])
                 ->from('/login')
                 ->post('/login', [
-                    'email' => $user->email,
+                    'email' => "unknown{$attempt}@example.test",
                     'password' => 'wrong-password',
                     'captcha' => 'ABCDE',
                 ])
-                ->assertSessionHasErrors(['password' => 'Incorrect password.']);
+                ->assertRedirect('/login');
         }
 
         $this->withSession(['login_captcha' => 'ABCDE'])
             ->from('/login')
             ->post('/login', [
-                'email' => $user->email,
+                'email' => 'another@example.test',
                 'password' => 'wrong-password',
                 'captcha' => 'ABCDE',
             ])
-            ->assertSessionHasErrors(['email' => 'Too many attempts. Try again in 1 minute.']);
+            ->assertStatus(429);
     }
 
     public function test_login_rejects_an_incorrect_captcha_and_rotates_the_code(): void

@@ -30,7 +30,7 @@ class PasswordResetTest extends TestCase
 
         $response = $this->post('/forgot-password', ['email' => $user->email]);
 
-        $response->assertSessionHas('status', __('passwords.sent'));
+        $response->assertSessionHas('status', 'If an account exists for that email address, a password reset link will be sent.');
         Notification::assertSentTo($user, ResetPasswordNotification::class, function ($notification) use ($user) {
             $mail = $notification->toMail($user);
 
@@ -136,7 +136,7 @@ class PasswordResetTest extends TestCase
             ->assertSee('Your password has been reset.');
     }
 
-    public function test_unknown_email_receives_an_error_without_a_notification(): void
+    public function test_unknown_email_gets_the_same_generic_response_without_a_notification(): void
     {
         Notification::fake();
 
@@ -144,8 +144,8 @@ class PasswordResetTest extends TestCase
 
         $response
             ->assertRedirect('/forgot-password')
-            ->assertSessionHasErrors('email')
-            ->assertSessionMissing('status');
+            ->assertSessionHas('status', 'If an account exists for that email address, a password reset link will be sent.')
+            ->assertSessionHasNoErrors();
         Notification::assertNothingSent();
     }
 
@@ -156,11 +156,11 @@ class PasswordResetTest extends TestCase
 
         $response = $this->from('/forgot-password')->post('/forgot-password', ['email' => $user->email]);
 
-        $response->assertSessionHas('status', __('passwords.sent'));
+        $response->assertSessionHas('status', 'If an account exists for that email address, a password reset link will be sent.');
         Notification::assertSentTo($user, ResetPasswordNotification::class);
     }
 
-    public function test_mail_transport_exception_returns_an_error(): void
+    public function test_mail_transport_exception_returns_the_same_generic_response_without_exposing_details(): void
     {
         $user = User::factory()->create();
 
@@ -177,10 +177,8 @@ class PasswordResetTest extends TestCase
 
         $response
             ->assertRedirect('/forgot-password')
-            ->assertSessionHasErrors([
-                'email' => 'We could not send the reset email right now. Please try again later.',
-            ])
-            ->assertSessionMissing('status');
+            ->assertSessionHas('status', 'If an account exists for that email address, a password reset link will be sent.')
+            ->assertSessionHasNoErrors();
     }
 
     public function test_invalid_reset_token_is_rejected(): void

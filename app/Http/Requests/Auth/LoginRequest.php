@@ -4,6 +4,7 @@ namespace App\Http\Requests\Auth;
 
 use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -14,9 +15,11 @@ use Illuminate\Validation\ValidationException;
 
 class LoginRequest extends FormRequest
 {
-    private const LOCKOUT_THRESHOLD = 5;
+    private const INITIAL_LOCKOUT_SECONDS = 30;
 
-    private const LOCKOUT_SECONDS_PER_ADDITIONAL_FAILURE = 60;
+    private const LOCKOUT_STEP_SECONDS = 60;
+
+    private const FAILED_ATTEMPT_WINDOW_SECONDS = 86400;
 
     /**
      * Determine if the user is authorized to make this request.
@@ -69,11 +72,11 @@ class LoginRequest extends FormRequest
 
         $user = User::query()->where('email', $this->input('email'))->first();
         if (! $user) {
-            $this->failAuthentication('email', 'No account found with this email.');
+            $this->failAuthentication('email', 'Invalid email or password.');
         }
 
         if (! Hash::check($this->input('password'), $user->password)) {
-            $this->failAuthentication('password', 'Incorrect password.');
+            $this->failAuthentication('email', 'Invalid email or password.');
         }
 
         $termEnded = $user->isTermEnded();
@@ -110,43 +113,38 @@ class LoginRequest extends FormRequest
             return false;
         }
 
-        Cache::forget($this->throttleKey());
-        RateLimiter::clear($this->lockoutKey());
-        $this->clearLockoutPresentation();
-        $user->forceFill(['last_login_at' => now()])->save();
-        Auth::login($user, $this->boolean('remember'));
+        $this->completeSuccessfulLogin($user);
 
         return true;
     }
 
     private function failAuthentication(string $field, string $message): never
     {
-        $lockoutSeconds = $this->recordFailedAttempt();
-        if ($lockoutSeconds !== null) {
-            $this->ensureIsNotRateLimited();
-        }
+        $this->recordFailedAttempt();
 
         throw ValidationException::withMessages([$field => $message]);
     }
 
-    public function recordFailedAttempt(): ?int
+    public function recordFailedAttempt(): int
     {
-        $attemptsKey = $this->throttleKey();
-        Cache::add($attemptsKey, 0);
-        $failedAttempts = (int) Cache::increment($attemptsKey);
+        return $this->withLockoutMutex(function (): int {
+            $this->ensureIsNotRateLimited();
 
-        if ($failedAttempts < self::LOCKOUT_THRESHOLD) {
-            return null;
-        }
+            $attemptsKey = $this->throttleKey();
+            Cache::add($attemptsKey, 0, self::FAILED_ATTEMPT_WINDOW_SECONDS);
+            $failedAttempts = max(1, (int) Cache::increment($attemptsKey));
+            $lockoutSeconds = self::INITIAL_LOCKOUT_SECONDS
+                + (($failedAttempts - 1) * self::LOCKOUT_STEP_SECONDS);
+            $lockoutKey = $this->lockoutKey();
 
-        $lockoutSeconds = ($failedAttempts - 4) * self::LOCKOUT_SECONDS_PER_ADDITIONAL_FAILURE;
-        $lockoutKey = $this->lockoutKey();
-        RateLimiter::hit($lockoutKey, $lockoutSeconds);
+            RateLimiter::clear($lockoutKey);
+            RateLimiter::hit($lockoutKey, $lockoutSeconds);
 
-        $remainingSeconds = RateLimiter::availableIn($lockoutKey);
-        $this->rememberLockoutPresentation(now()->timestamp + $remainingSeconds);
+            $remainingSeconds = max(1, RateLimiter::availableIn($lockoutKey));
+            $this->rememberLockoutPresentation(now()->timestamp + $remainingSeconds);
 
-        return $remainingSeconds;
+            return $remainingSeconds;
+        });
     }
 
     /**
@@ -172,11 +170,32 @@ class LoginRequest extends FormRequest
         $expiresAt = now()->timestamp + $seconds;
         $this->rememberLockoutPresentation($expiresAt);
 
-        $minutes = max(1, (int) ceil($seconds / 60));
-        $unit = $minutes === 1 ? 'minute' : 'minutes';
         throw ValidationException::withMessages([
-            'email' => "Too many attempts. Try again in {$minutes} {$unit}.",
+            'email' => 'Too many unsuccessful login attempts. Please wait before trying again.',
         ]);
+    }
+
+    private function completeSuccessfulLogin(User $user): void
+    {
+        $this->withLockoutMutex(function () use ($user): void {
+            $this->ensureIsNotRateLimited();
+            Cache::forget($this->throttleKey());
+            RateLimiter::clear($this->lockoutKey());
+            $this->clearLockoutPresentation();
+            $user->forceFill(['last_login_at' => now()])->save();
+            Auth::login($user, $this->boolean('remember'));
+        });
+    }
+
+    private function withLockoutMutex(callable $callback): mixed
+    {
+        try {
+            return Cache::lock($this->lockoutMutexKey(), 10)->block(3, $callback);
+        } catch (LockTimeoutException) {
+            throw ValidationException::withMessages([
+                'email' => 'Login is temporarily unavailable. Please try again shortly.',
+            ]);
+        }
     }
 
     private function rememberLockoutPresentation(int $expiresAt): void
@@ -200,6 +219,11 @@ class LoginRequest extends FormRequest
     private function lockoutKey(): string
     {
         return $this->throttleKey().':lockout';
+    }
+
+    private function lockoutMutexKey(): string
+    {
+        return $this->lockoutKey().':mutex';
     }
 
     /**

@@ -1,12 +1,16 @@
 <x-app-layout>
-<div class="space-y-6">
+@php
+    $hasOrganizationTheme = preg_match('/^#[0-9a-fA-F]{6}$/', (string) $organization->theme_color) === 1;
+    $profileThemeColor = $hasOrganizationTheme ? $organization->theme_color : '#1e3a8a';
+@endphp
+<div class="organization-profile-page space-y-6" style="--profile-theme-color: {{ $profileThemeColor }};">
     <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
             <a href="{{ route('admin.organizations.index') }}" class="inline-flex items-center gap-2 text-slate-500 hover:text-slate-700 text-sm">← Back</a>
             <h1 class="mt-3 text-3xl font-bold text-slate-900">{{ $organization->name }}</h1>
             <p class="mt-2 max-w-2xl text-sm text-slate-500">This page shows the organization account details and the secretary access profile for the selected organization.</p>
         </div>
-        <div class="flex flex-wrap gap-3">
+        <div class="profile-actions flex flex-wrap gap-3">
             <a href="{{ route('admin.organizations.edit', $organization) }}" class="rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-800">Edit</a>
             <form action="{{ route('admin.organizations.reset-password', $organization) }}" method="POST" class="inline" data-confirm data-confirm-title="Send password reset link?" data-confirm-message="A password reset link will be emailed to the organization's secretary." data-confirm-label="Send link" data-confirm-variant="warning">
                 @csrf
