@@ -18,13 +18,12 @@ class IdentityVerificationController extends Controller
         $user = User::find($id);
         $identityMatches = $user && hash_equals(sha1($user->getEmailForVerification()), $hash);
         if ($identityMatches
-            && ! $user->hasVerifiedEmail()
             && session()->has('verification-status')
             && (int) session('verification_user_id') === $id) {
             return view('auth.identity-verification-result', [
                 'verified' => false,
                 'userId' => $user->id,
-                'message' => 'If the details match an eligible account, a confirmation link will be sent.',
+                'message' => 'A new confirmation link has been sent. It expires in 60 minutes.',
             ]);
         }
 
@@ -33,7 +32,7 @@ class IdentityVerificationController extends Controller
         if (! $valid) {
             return view('auth.identity-verification-result', [
                 'verified' => false,
-                'userId' => $identityMatches ? $user->id : null,
+                'userId' => $user?->id,
                 'message' => 'This confirmation link is invalid or has expired. Request a new link to continue.',
             ]);
         }
@@ -63,15 +62,14 @@ class IdentityVerificationController extends Controller
             && ! $user->hasVerifiedEmail()) {
             if (! $user->sendEmailVerificationNotification()) {
                 return back()
+                    ->with('verification_user_id', $user->id)
                     ->with('verification-error', 'We could not send a confirmation link right now. Please check your inbox or try again later.');
             }
-
-            return back()
-                ->with('verification_user_id', $user->id)
-                ->with('verification-status', 'If the details match an eligible account, a confirmation link will be sent.');
         }
 
         return back()
-            ->with('verification-status', 'If the details match an eligible account, a confirmation link will be sent.');
+            ->with('verification_user_id', $user?->id)
+            ->with('verification_email', $user?->email)
+            ->with('verification-status', 'If this account can be verified, a confirmation link has been sent.');
     }
 }

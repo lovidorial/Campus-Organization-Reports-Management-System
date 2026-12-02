@@ -162,7 +162,7 @@ class User extends Authenticatable implements MustVerifyEmail
         } catch (\Throwable $exception) {
             Log::error('Failed to dispatch identity verification email.', [
                 'user_id' => $this->getKey(),
-                'exception' => $exception::class,
+                'exception' => $exception,
             ]);
 
             return false;

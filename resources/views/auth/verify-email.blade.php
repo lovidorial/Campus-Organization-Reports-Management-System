@@ -1,24 +1,20 @@
 <x-guest-layout>
     <div class="mb-4 text-sm text-gray-600">
-        {{ __('Your email address is not verified yet. Verify it before accessing protected OrgTrack pages. If you did not receive the email, you can request another link below.') }}
+        {{ __('Thanks for signing up! Before getting started, could you verify your email address by clicking on the link we just emailed to you? If you didn\'t receive the email, we will gladly send you another.') }}
     </div>
 
-    @if (session('status') === 'verification-link-sent')
-        <div class="email-verification-notice email-verification-notice--success mb-4" role="status" aria-live="polite">
-            {{ __('A new verification link has been sent. Check your inbox; the link expires in 60 minutes.') }}
-        </div>
-    @elseif (session('verification-error') || $errors->has('email'))
-        <div class="email-verification-notice email-verification-notice--error mb-4" role="alert">
-            {{ session('verification-error', $errors->first('email')) }}
+    @if (session('status') == 'verification-link-sent')
+        <div class="mb-4 font-medium text-sm text-green-600">
+            {{ __('A new verification link has been sent to the email address you provided during registration.') }}
         </div>
     @endif
 
-    <div class="email-verification-actions mt-4 flex items-center justify-between">
+    <div class="mt-4 flex items-center justify-between">
         <form method="POST" action="{{ route('verification.send') }}">
             @csrf
 
             <div>
-                <x-button class="email-verification-submit">
+                <x-button>
                     {{ __('Resend Verification Email') }}
                 </x-button>
             </div>
@@ -27,7 +23,7 @@
         <form method="POST" action="{{ route('logout') }}" data-logout-confirm>
             @csrf
 
-            <button type="submit" class="email-verification-logout underline text-sm text-gray-600 hover:text-gray-900 rounded-md">
+            <button type="submit" class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
                 {{ __('Log Out') }}
             </button>
         </form>

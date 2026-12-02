@@ -49,7 +49,7 @@
                         <p class="login-subtext">Sign in to your account.</p>
                     </div>
 
-                    @if ((int) $lockoutExpiresAt > 0 && filled($lockedEmail))
+                    @if ((int) $lockoutExpiresAt > (int) $serverNow && filled($lockedEmail))
                         <div class="login-notice login-notice--lockout" role="alert" x-show="lockoutActive" x-transition.opacity.duration.150ms x-cloak>
                             <svg class="login-notice__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <circle cx="12" cy="12" r="10"></circle>
@@ -68,8 +68,8 @@
                                 <path d="M20 6 9 17l-5-5"></path>
                             </svg>
                             <div class="login-notice__content">
-                                <strong>Restriction expired</strong>
-                                <p>You may now try logging in again.</p>
+                                <strong>You can try again</strong>
+                                <p>The temporary restriction has ended. You may sign in now.</p>
                             </div>
                         </div>
                     @endif
@@ -91,7 +91,7 @@
                                 @endif
                             </div>
                         </div>
-                    @elseif ($errors->any() && (! $loginLockoutActive || $errors->first() !== 'Too many unsuccessful login attempts. Please wait before trying again.'))
+                    @elseif ($errors->any() && ! $loginLockoutActive)
                         <div class="login-notice login-notice--error" role="alert">
                             <svg class="login-notice__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <circle cx="12" cy="12" r="10"></circle>
@@ -112,7 +112,7 @@
                     @if (session('status'))
                         @php($verificationEmailSent = session('status') === 'identity-verification-sent')
                         @php($verificationEmailUnavailable = session('status') === 'identity-verification-throttled')
-                        <div class="login-notice {{ $verificationEmailSent || $verificationEmailUnavailable ? 'login-notice--info login-notice--verification' : 'login-notice--success' }}" role="status">
+                        <div class="login-notice {{ $verificationEmailSent || $verificationEmailUnavailable ? 'login-notice--info' : 'login-notice--success' }}" role="status">
                             <svg class="login-notice__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 @if ($verificationEmailSent || $verificationEmailUnavailable)
                                     <circle cx="12" cy="12" r="10"></circle>
@@ -144,7 +144,7 @@
                         </form>
                     @endif
                     @if (session('verification-status'))
-                        <div class="login-notice login-notice--info login-notice--verification" role="status">
+                        <div class="login-notice login-notice--info" role="status">
                             <svg class="login-notice__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <circle cx="12" cy="12" r="10"></circle>
                                 <path d="M12 16v-4"></path>
@@ -154,7 +154,7 @@
                         </div>
                     @endif
                     @if (session('verification-error'))
-                        <div class="login-notice login-notice--warning login-notice--verification" role="alert">
+                        <div class="login-notice login-notice--warning" role="alert">
                             <svg class="login-notice__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"></path>
                                 <path d="M12 8v4"></path>
@@ -281,7 +281,7 @@
         <script>
             document.addEventListener('alpine:init', () => {
                 Alpine.data('loginLockoutCountdown', (expiresAt, serverNow, lockedEmail, currentEmail) => {
-                    const clientStartedAt = performance.now();
+                    const serverOffset = (Number(serverNow) * 1000) - Date.now();
 
                     return {
                         expiresAt: Number(expiresAt),
@@ -289,17 +289,11 @@
                         email: String(currentEmail || '').trim().toLowerCase(),
                         remaining: Math.max(0, Number(expiresAt) - Number(serverNow)),
                         timer: null,
-                        expiredNoticeTimer: null,
-                        expiredNoticeVisible: false,
                         get lockoutActive() {
                             return this.remaining > 0 && this.email !== '' && this.email === this.lockedEmail;
                         },
                         get lockoutExpired() {
-                            return this.expiredNoticeVisible
-                                && this.expiresAt > 0
-                                && this.remaining === 0
-                                && this.email !== ''
-                                && this.email === this.lockedEmail;
+                            return this.expiresAt > 0 && this.remaining === 0 && this.email !== '' && this.email === this.lockedEmail;
                         },
                         get formattedTime() {
                             const minutes = Math.floor(this.remaining / 60);
@@ -309,30 +303,21 @@
                         updateEmail(value) {
                             this.email = String(value || '').trim().toLowerCase();
                         },
-                        showExpiredNotice() {
-                            this.expiredNoticeVisible = true;
-                            window.clearTimeout(this.expiredNoticeTimer);
-                            this.expiredNoticeTimer = window.setTimeout(() => {
-                                this.expiredNoticeVisible = false;
-                                this.expiredNoticeTimer = null;
-                            }, 6000);
-                        },
                         start() {
                             if (this.expiresAt <= 0) return;
 
                             const updateRemaining = () => {
-                                const serverTime = Number(serverNow) + ((performance.now() - clientStartedAt) / 1000);
+                                const serverTime = (Date.now() + serverOffset) / 1000;
                                 this.remaining = Math.max(0, Math.ceil(this.expiresAt - serverTime));
                                 if (this.remaining === 0) {
                                     window.clearInterval(this.timer);
                                     this.timer = null;
-                                    this.showExpiredNotice();
                                 }
                             };
 
                             updateRemaining();
                             if (this.remaining > 0) {
-                                this.timer = window.setInterval(updateRemaining, 1000);
+                                this.timer = window.setInterval(updateRemaining, 250);
                             }
                         },
                     };

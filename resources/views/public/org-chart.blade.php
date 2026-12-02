@@ -391,7 +391,7 @@
         </div>
     </nav>
 
-    <div class="page-header" style="background-image: url('{{ asset('images/hero-bg.jpg') }}');">
+    <div class="page-header" @style(['background-image' => "url('" . asset('images/hero-bg.jpg') . "')"] )>
         <div class="container">
             <h1>Org Chart</h1>
             <p>Meet the student leaders and officers behind each active campus organization.</p>

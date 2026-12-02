@@ -423,7 +423,7 @@ class TermEndedAccountTest extends TestCase
                 'password' => 'wrong-password',
                 'captcha' => 'ABCDE',
             ])
-            ->assertSessionHasErrors(['email' => 'Invalid email or password.']);
+            ->assertSessionHasErrors(['password' => 'Incorrect password.']);
 
         $this->assertGuest();
         $this->assertDatabaseMissing('activity_log', [
@@ -438,7 +438,7 @@ class TermEndedAccountTest extends TestCase
         $user = User::factory()->create(['officer_status' => 'archived']);
 
         $this->post('/forgot-password', ['email' => $user->email])
-            ->assertSessionHas('status', 'If an account exists for that email address, a password reset link will be sent.');
+            ->assertSessionHas('status', __(Password::RESET_LINK_SENT));
 
         Notification::assertSentTo($user, ResetPasswordNotification::class, function ($notification) use ($user): bool {
             $this->post('/reset-password', [

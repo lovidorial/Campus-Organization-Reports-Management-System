@@ -66,7 +66,6 @@ body[data-interface] {
     --orgtrack-text-secondary: #475569;
     --orgtrack-text-muted: var(--orgtrack-muted);
     --orgtrack-border: var(--orgtrack-line);
-    --orgtrack-primary: var(--organization-primary, var(--orgtrack-orange));
     font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
     text-rendering: optimizeLegibility;
 }
@@ -166,10 +165,10 @@ body[data-interface] main textarea {
 }
 
 body[data-interface] main :is(input, select, textarea):focus {
-    border-color: var(--orgtrack-primary) !important;
-    outline: 2px solid color-mix(in srgb, var(--orgtrack-primary) 16%, transparent);
+    border-color: var(--orgtrack-orange) !important;
+    outline: 2px solid rgb(198 83 27 / 14%);
     outline-offset: 1px;
-    --tw-ring-color: color-mix(in srgb, var(--orgtrack-primary) 24%, transparent);
+    --tw-ring-color: rgb(198 83 27 / 24%);
 }
 
 body[data-interface] main table {
@@ -202,52 +201,6 @@ body[data-interface] [role="dialog"] > div:last-child {
     border: 1px solid var(--orgtrack-line);
     border-radius: 8px;
     box-shadow: 0 24px 70px rgb(18 27 35 / 22%);
-}
-
-.email-verification-notice {
-    border: 1px solid rgb(100 116 139 / 24%);
-    border-radius: 0.75rem;
-    padding: 0.75rem 1rem;
-    background: rgb(255 255 255 / 84%);
-    box-shadow: 0 8px 20px rgb(23 30 36 / 6%);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
-    font-size: 0.875rem;
-    line-height: 1.5;
-}
-
-.email-verification-notice--success {
-    border-color: #b7dfc3;
-    color: #245c36;
-}
-
-.email-verification-notice--error {
-    border-color: #efc1c1;
-    color: #8f2828;
-}
-
-.email-verification-actions .email-verification-submit {
-    border-color: transparent;
-    background: var(--orgtrack-orange);
-    color: #fff;
-}
-
-.email-verification-actions .email-verification-submit:hover,
-.email-verification-actions .email-verification-submit:focus {
-    background: var(--orgtrack-orange-deep);
-}
-
-.email-verification-actions :is(.email-verification-submit, .email-verification-logout):focus-visible {
-    outline: 3px solid var(--orgtrack-orange);
-    outline-offset: 3px;
-}
-
-.login-notice--verification {
-    border-color: rgb(200 223 248 / 85%);
-    background: rgb(242 248 255 / 88%);
-    box-shadow: 0 8px 20px rgb(23 30 36 / 6%);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
 }
 
 @media (max-width: 767px) {
@@ -527,113 +480,6 @@ body[data-interface="admin"] main :is(input, select, textarea):focus {
             opacity: 0;
             scale: 0.98;
         }
-    }
-}
-
-body[data-interface="organization"] #sidebar {
-    --sidebar-accent: var(--organization-primary, #ffb74d) !important;
-}
-
-body[data-interface="organization"] #sidebar nav a.sidebar-link-active {
-    background: color-mix(in srgb, var(--sidebar-accent) 24%, transparent) !important;
-    box-shadow: inset 3px 0 var(--sidebar-accent) !important;
-}
-
-body[data-interface] main :is(a, button)[class~="bg-sky-600"],
-body[data-interface] main :is(a, button)[class~="bg-blue-600"] {
-    background-color: var(--orgtrack-primary);
-}
-
-body[data-interface] main :is(a, button)[class~="bg-sky-600"]:hover,
-body[data-interface] main :is(a, button)[class~="bg-blue-600"]:hover {
-    background-color: color-mix(in srgb, var(--orgtrack-primary) 78%, #202b36);
-}
-
-body[data-interface] main a:is([class~="text-sky-700"], [class~="text-blue-700"]) {
-    color: var(--orgtrack-primary);
-}
-
-body[data-interface] main a:is([class~="text-sky-700"], [class~="text-blue-700"]):hover {
-    color: color-mix(in srgb, var(--orgtrack-primary) 78%, #202b36);
-}
-
-.organization-profile-page > div:nth-child(2) > div:first-child,
-.organization-profile-page > div:nth-child(2) > div:last-child > div,
-.organization-profile-page > div:nth-child(3) {
-    border-radius: 0.875rem;
-    box-shadow: 0 2px 8px rgb(23 30 36 / 5%);
-}
-
-.organization-profile-page > div:nth-child(2) > div:first-child {
-    border-top: 3px solid var(--profile-theme-color);
-}
-
-.organization-profile-page .profile-actions > :is(a, form) > :is(a, button),
-.organization-profile-page .profile-actions > a {
-    min-height: 2.75rem;
-    border-radius: 0.625rem;
-    padding-block: 0.625rem;
-}
-
-.organization-profile-page .profile-actions > a:first-child {
-    background-color: var(--profile-theme-color);
-}
-
-.organization-profile-page .profile-actions > a:first-child:hover {
-    background-color: color-mix(in srgb, var(--profile-theme-color) 78%, #202b36);
-}
-
-.organization-profile-page > div:nth-child(3) a {
-    color: var(--profile-theme-color);
-}
-
-.organization-profile-page > div:nth-child(3) a:hover {
-    color: color-mix(in srgb, var(--profile-theme-color) 78%, #202b36);
-}
-
-body[data-interface] :is(button, a, input, select, textarea):focus-visible {
-    outline: 3px solid color-mix(in srgb, var(--orgtrack-primary) 72%, #1e293b);
-    outline-offset: 2px;
-}
-
-body[data-interface] #sidebar :is(button, a):focus-visible {
-    outline-color: var(--sidebar-accent, #ffb74d);
-    outline-offset: 1px;
-}
-
-body[data-interface] [role="dialog"] > .fixed.inset-0 {
-    background-color: rgb(15 23 42 / 48%) !important;
-    backdrop-filter: blur(3px);
-}
-
-body[data-interface] [role="dialog"] > div:last-child {
-    background-color: color-mix(in srgb, var(--orgtrack-surface) 96%, transparent);
-    backdrop-filter: blur(12px);
-}
-
-body[data-interface] main :is(h1, h2, h3) {
-    text-wrap: pretty;
-    letter-spacing: -0.015em;
-}
-
-body[data-interface] main table :is(th, td) {
-    vertical-align: middle;
-}
-
-body[data-interface] main table tbody tr:focus-within {
-    background-color: color-mix(in srgb, var(--orgtrack-primary) 5%, var(--orgtrack-surface));
-}
-
-@media (max-width: 639px) {
-    body[data-interface] main :is(form, fieldset) {
-        min-width: 0;
-    }
-
-    body[data-interface] [role="dialog"] > div:last-child {
-        width: 100%;
-        max-width: 34rem;
-        margin-right: auto;
-        margin-left: auto;
     }
 }
 

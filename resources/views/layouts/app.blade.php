@@ -92,18 +92,10 @@
         #sidebar nav li > a[onclick]:hover, #sidebar > div:last-child div[x-show] a[onclick]:hover { color: #FFB74D !important; background-color: rgba(255, 255, 255, 0.08) !important; }
     </style>
 </head>
+<body class="bg-gray-100" data-interface="{{ auth()->user()->isAdmin() ? 'admin' : 'organization' }}">
 @php
     $sidebarUser = auth()->user();
-    $organizationThemeColor = $sidebarUser->organization?->theme_color;
-    $hasOrganizationTheme = preg_match('/^#[0-9a-fA-F]{6}$/', (string) $organizationThemeColor) === 1;
-    $hasUserTheme = preg_match('/^#[0-9a-fA-F]{6}$/', (string) $sidebarUser->theme_color) === 1;
-    $organizationPrimary = $sidebarUser->isAdmin()
-        ? '#1e3a8a'
-        : ($hasOrganizationTheme ? $organizationThemeColor : ($hasUserTheme ? $sidebarUser->theme_color : '#e89600'));
-    $sidebarAccent = $sidebarUser->isAdmin() ? '#FFB74D' : $organizationPrimary;
-@endphp
-<body class="bg-gray-100" data-interface="{{ $sidebarUser->isAdmin() ? 'admin' : 'organization' }}" style="--organization-primary: {{ $organizationPrimary }};">
-@php
+    $sidebarAccent = '#FFB74D';
     $initialUnreadCount = $sidebarUser->unreadNotificationsCount();
 @endphp
 
@@ -164,7 +156,7 @@
 }">
 
     <!-- Sidebar -->
-    <aside id="sidebar" class="fixed inset-y-0 left-0 z-20 flex w-64 -translate-x-full flex-col text-white transition-transform duration-200 ease-in-out md:translate-x-0" style="--sidebar-accent: {{ $sidebarAccent }}; background: radial-gradient(circle at 100% 0%, #E65100 0%, rgba(230,81,0,0) 60%), linear-gradient(180deg, #3A1A06 0%, #2A1204 100%);">
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-20 flex w-64 -translate-x-full flex-col text-white transition-transform duration-200 ease-in-out md:translate-x-0" @style(['--sidebar-accent' => $sidebarAccent, 'background' => 'radial-gradient(circle at 100% 0%, #E65100 0%, rgba(230,81,0,0) 60%), linear-gradient(180deg, #3A1A06 0%, #2A1204 100%)'])>
         <div class="border-b border-white/10 px-3 py-4">
             <div class="flex items-center justify-between gap-3">
                 <img src="{{ asset('images/orgTracklogo.png') }}" alt="OrgTrack logo" class="h-10 w-10 rounded-md object-contain">

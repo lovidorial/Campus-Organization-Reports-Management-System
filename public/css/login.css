@@ -1069,33 +1069,6 @@ body {
     .button-icon { width: 18px; height: 18px; }
 }
 
-.login-page :is(a, button, input, select, textarea):focus-visible {
-    outline: 3px solid color-mix(in srgb, var(--orange) 58%, white);
-    outline-offset: 3px;
-}
-
-.login-page .form-input {
-    min-height: 48px;
-    border-width: 1px;
-    border-radius: 10px;
-    transition: border-color 160ms ease, box-shadow 160ms ease;
-}
-
-.login-page .login-button {
-    border-radius: 10px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .login-page *,
-    .login-page *::before,
-    .login-page *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        scroll-behavior: auto !important;
-        transition-duration: 0.01ms !important;
-    }
-}
-
 @media (max-width: 600px) {
     html,
     body { width: 100%; height: auto; min-height: 100%; overflow-x: hidden; overflow-y: auto; }

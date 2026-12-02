@@ -52,12 +52,12 @@
     @foreach($sdgList as $num => $label)
         <div class="sdg-checkbox-item">
             @if($isGpoa)
-                <input type="checkbox" :id="'planned-sdg-' + index + '-{{ $num }}'" :name="'planned_activities[' + index + '][sdgs][]'" value="{{ $num }}" x-model="activity.sdgs" style="--sdg-color: {{ config('sdg.' . $num . '.color') }};">
-                <span class="sdg-number" style="--sdg-color: {{ config('sdg.' . $num . '.color') }}; --sdg-text-color: {{ config('sdg.' . $num . '.text') }};" aria-hidden="true">{{ $num }}</span>
+                <input type="checkbox" :id="'planned-sdg-' + index + '-{{ $num }}'" :name="'planned_activities[' + index + '][sdgs][]'" value="{{ $num }}" x-model="activity.sdgs" @style(['--sdg-color' => config('sdg.' . $num . '.color')])>
+                <span class="sdg-number" @style(['--sdg-color' => config('sdg.' . $num . '.color'), '--sdg-text-color' => config('sdg.' . $num . '.text')]) aria-hidden="true">{{ $num }}</span>
                 <label :for="'planned-sdg-' + index + '-{{ $num }}'">SDG {{ $num }} - {{ $label }}</label>
             @else
-                <input type="checkbox" id="sdg{{ $num }}" name="sdgs[]" value="{{ $num }}" style="--sdg-color: {{ config('sdg.' . $num . '.color') }};" {{ in_array((string) $num, $oldNums ?? []) ? 'checked' : '' }}>
-                <span class="sdg-number" style="--sdg-color: {{ config('sdg.' . $num . '.color') }}; --sdg-text-color: {{ config('sdg.' . $num . '.text') }};" aria-hidden="true">{{ $num }}</span>
+                <input type="checkbox" id="sdg{{ $num }}" name="sdgs[]" value="{{ $num }}" @style(['--sdg-color' => config('sdg.' . $num . '.color')]) {{ in_array((string) $num, $oldNums ?? []) ? 'checked' : '' }}>
+                <span class="sdg-number" @style(['--sdg-color' => config('sdg.' . $num . '.color'), '--sdg-text-color' => config('sdg.' . $num . '.text')]) aria-hidden="true">{{ $num }}</span>
                 <label for="sdg{{ $num }}">SDG {{ $num }} - {{ $label }}</label>
             @endif
         </div>
