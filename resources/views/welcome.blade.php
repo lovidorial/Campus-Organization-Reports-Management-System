@@ -22,7 +22,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 
     {{-- Custom CSS --}}
-    <link rel="stylesheet" href="{{ asset('css/welcomeblade.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/welcomeblade.css') }}?v={{ filemtime(public_path('css/welcomeblade.css')) }}">
 </head>
 <body>
 
