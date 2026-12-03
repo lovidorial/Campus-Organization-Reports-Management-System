@@ -42,6 +42,46 @@ class PasswordResetTest extends TestCase
         });
     }
 
+    public function test_password_reset_modal_returns_to_the_landing_page_with_success_status(): void
+    {
+        Notification::fake();
+
+        $user = User::factory()->create();
+        $landingResetUrl = '/?orgtrack_modal=forgot-password';
+
+        $this->from($landingResetUrl)
+            ->post('/forgot-password', ['email' => $user->email])
+            ->assertRedirect($landingResetUrl)
+            ->assertSessionHas('status', __('passwords.sent'));
+
+        $this->get($landingResetUrl)
+            ->assertOk()
+            ->assertSee('data-initial-mode="forgot-password"', false)
+            ->assertSee(__('passwords.sent'));
+
+        Notification::assertSentTo($user, ResetPasswordNotification::class);
+    }
+
+    public function test_password_reset_modal_returns_to_the_landing_page_with_validation_errors(): void
+    {
+        Notification::fake();
+
+        $landingResetUrl = '/?orgtrack_modal=forgot-password';
+
+        $this->from($landingResetUrl)
+            ->post('/forgot-password', ['email' => 'unknown@example.test'])
+            ->assertRedirect($landingResetUrl)
+            ->assertSessionHasErrors('email')
+            ->assertSessionMissing('status');
+
+        $this->get($landingResetUrl)
+            ->assertOk()
+            ->assertSee('data-initial-mode="forgot-password"', false)
+            ->assertSee('password-reset-modal-email-error', false);
+
+        Notification::assertNothingSent();
+    }
+
     public function test_reset_password_screen_can_be_rendered(): void
     {
         Notification::fake();

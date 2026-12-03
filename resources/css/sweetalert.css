@@ -2,16 +2,24 @@
     padding: 0.5rem;
 }
 
+.swal2-container.swal2-backdrop-show {
+    background: rgb(23 45 77 / 42%);
+    backdrop-filter: blur(5px);
+}
+
 .swal2-popup.orgtrack-swal-popup {
     box-sizing: border-box;
     width: min(32rem, calc(100vw - 1rem));
     max-height: calc(100vh - 1rem);
     max-height: calc(100dvh - 1rem);
     overflow-y: auto;
-    border-radius: 16px;
+    border: 1px solid rgb(255 255 255 / 70%);
+    border-radius: 14px;
     padding: 1.5rem;
-    background: var(--orgtrack-swal-surface, #fff);
+    background: var(--orgtrack-swal-surface, rgb(255 255 255 / 94%));
+    backdrop-filter: blur(16px);
     font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+    box-shadow: 0 24px 70px rgb(23 45 77 / 20%);
 }
 
 .orgtrack-swal-title {
@@ -190,6 +198,12 @@ html[data-theme="dark"] {
 
 html[data-theme="dark"] .swal2-container.swal2-backdrop-show {
     background: rgb(2 6 23 / 76%);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+    .swal2-popup.orgtrack-swal-popup {
+        background: var(--orgtrack-swal-surface, #fff);
+    }
 }
 
 html[data-theme="dark"] .swal2-popup .swal2-input:focus {

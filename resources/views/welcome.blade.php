@@ -56,7 +56,7 @@
                 </button>
 
                 @guest
-                    <a href="{{ route('login') }}" class="nav-auth-link">Login</a>
+                    <a href="{{ route('login') }}" class="nav-auth-link" data-login-modal-open>Login</a>
                 @else
                     <a href="{{ url('/dashboard') }}" class="nav-auth-link">Dashboard</a>
                 @endguest
@@ -89,7 +89,7 @@
                 <li class="mobile-nav-item"><a href="#organizations" class="mobile-nav-link" @click="mobileMenuOpen = false">Organization Chart</a></li>
                 <li class="mobile-nav-item mobile-auth-item">
                     @guest
-                        <a href="{{ route('login') }}" class="nav-auth-link mobile-auth-link" @click="mobileMenuOpen = false">Login</a>
+                        <a href="{{ route('login') }}" class="nav-auth-link mobile-auth-link" data-login-modal-open @click="mobileMenuOpen = false">Login</a>
                     @else
                         <a href="{{ url('/dashboard') }}" class="nav-auth-link mobile-auth-link" @click="mobileMenuOpen = false">Dashboard</a>
                     @endguest
@@ -112,7 +112,7 @@
                             <i class="fas fa-arrow-right-to-bracket" aria-hidden="true"></i> Go to Dashboard
                         </a>
                     @else
-                        <a href="{{ route('login') }}" class="btn-primary-cta">
+                        <a href="{{ route('login') }}" class="btn-primary-cta" data-login-modal-open>
                             <i class="fas fa-arrow-right-to-bracket" aria-hidden="true"></i> Get Started
                         </a>
                     @endauth
@@ -346,7 +346,7 @@
                         <h5 class="feat-title">Access Your Account</h5>
                         <p class="feat-desc">Sign in to manage your organization's GPOA, activity requests, and reports.</p>
                         @guest
-                            <a href="{{ route('login') }}" class="btn-feat btn-feat-amber">Sign In</a>
+                            <a href="{{ route('login') }}" class="btn-feat btn-feat-amber" data-login-modal-open>Sign In</a>
                         @else
                             <a href="{{ route('dashboard') }}" class="btn-feat btn-feat-amber">Open Dashboard</a>
                         @endguest
@@ -357,7 +357,7 @@
                         <h5 class="feat-title">Track Your Activities</h5>
                         <p class="feat-desc">Access your organization's activity monitoring records and track submission progress.</p>
                         @guest
-                            <a href="{{ route('login') }}" class="btn-feat btn-feat-amber">Access OrgTrack</a>
+                            <a href="{{ route('login') }}" class="btn-feat btn-feat-amber" data-login-modal-open>Access OrgTrack</a>
                         @endguest
                         @auth
                             <a href="{{ route('activity-monitor.index') }}" class="btn-feat btn-feat-amber">Access OrgTrack</a>
@@ -472,6 +472,169 @@
         </div>
     </div>
 
+    @guest
+        @php
+            $forgotPasswordModal = request()->query('orgtrack_modal') === 'forgot-password';
+            $loginModalShouldOpen = $forgotPasswordModal
+                || $errors->any()
+                || in_array(session('status'), ['identity-verification-sent', 'identity-verification-throttled'], true)
+                || session()->has('verification-error');
+        @endphp
+        <div id="login-modal"
+             class="login-modal"
+             data-login-modal
+             data-open-on-load="{{ $loginModalShouldOpen ? 'true' : 'false' }}"
+             data-initial-mode="{{ $forgotPasswordModal ? 'forgot-password' : 'login' }}"
+             data-captcha-url="{{ route('login.captcha.refresh') }}"
+             aria-hidden="true"
+             hidden>
+            <div class="login-modal__backdrop" data-login-modal-backdrop aria-hidden="true"></div>
+            <section class="login-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="login-modal-title" aria-describedby="login-modal-description" tabindex="-1">
+                <button type="button" class="login-modal__close" data-login-modal-close aria-label="Close sign-in dialog">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m6 6 12 12M18 6 6 18"/>
+                    </svg>
+                </button>
+
+                <div class="login-modal__brand">
+                    <img src="{{ asset('images/loginright.jpg') }}" alt="Cagayan State University - Aparri Office of Student Development and Welfare">
+                </div>
+
+                <div class="login-modal__content">
+                    <header class="login-modal__header">
+                        <img src="{{ asset('images/orgTracklogo.png') }}" alt="OrgTrack logo" class="login-modal__logo">
+                        <h2 id="login-modal-title">{{ $forgotPasswordModal ? 'Reset your password' : 'Welcome Back' }}</h2>
+                        <p id="login-modal-description">{{ $forgotPasswordModal ? "Enter your email address and we'll send you a password reset link." : 'Sign in to access your organization workspace.' }}</p>
+                    </header>
+
+                    <div class="login-modal__view" data-login-view="login" @if ($forgotPasswordModal) hidden @endif>
+                        @if (session('status') === 'identity-verification-sent')
+                            <p class="login-modal__status" role="status">A verification link has been sent to {{ session('verification_email') }}. Check your inbox to continue.</p>
+                        @elseif (session('status') === 'identity-verification-throttled')
+                            <p class="login-modal__status" role="status">A verification email was recently requested. Please check your inbox or try again shortly.</p>
+                        @elseif (session('verification-error'))
+                            <p class="login-modal__error" role="alert">{{ session('verification-error') }}</p>
+                        @endif
+
+                        @error('role')
+                            <p class="login-modal__error" role="alert">{{ $message }}</p>
+                        @enderror
+
+                        <form id="login-modal-form" class="login-modal__form" method="POST" action="{{ route('login') }}">
+                            @csrf
+                            <div class="login-modal__field">
+                                <label for="login-modal-email">Email address</label>
+                                <input id="login-modal-email"
+                                       name="email"
+                                       type="email"
+                                       value="{{ old('email') }}"
+                                       autocomplete="username"
+                                       inputmode="email"
+                                       required
+                                       autofocus
+                                       @if (!$forgotPasswordModal && $errors->has('email')) aria-invalid="true" aria-describedby="login-modal-email-error" @endif>
+                                @if (!$forgotPasswordModal && $errors->has('email'))
+                                    <p id="login-modal-email-error" class="login-modal__field-error" role="alert">{{ $errors->first('email') }}</p>
+                                @endif
+                            </div>
+
+                            <div class="login-modal__field">
+                                <label for="login-modal-password">Password</label>
+                                <div class="login-modal__password">
+                                    <input id="login-modal-password"
+                                           name="password"
+                                           type="password"
+                                           autocomplete="current-password"
+                                           required
+                                           @if ($errors->has('password')) aria-invalid="true" aria-describedby="login-modal-password-error" @endif>
+                                    <button type="button" class="login-modal__password-toggle" data-password-toggle aria-label="Show password" aria-pressed="false">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/>
+                                            <circle cx="12" cy="12" r="2.5"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                                @error('password')
+                                    <p id="login-modal-password-error" class="login-modal__field-error" role="alert">{{ $message }}</p>
+                                @enderror
+                            </div>
+
+                            <div class="login-modal__form-links">
+                                <label class="login-modal__remember" for="login-modal-remember">
+                                    <input id="login-modal-remember" type="checkbox" name="remember" value="1" @checked(old('remember'))>
+                                    <span>Remember me</span>
+                                </label>
+                                <a href="{{ route('password.request') }}" data-forgot-password-open>Forgot password?</a>
+                            </div>
+
+                            <div class="login-modal__captcha">
+                                <div class="login-modal__captcha-heading">
+                                    <label for="login-modal-captcha-input">Security check</label>
+                                    <div class="login-modal__captcha-actions">
+                                        <span id="login-modal-captcha" class="login-modal__captcha-code" aria-label="Security code">Loading…</span>
+                                        <button type="button" data-captcha-refresh>Refresh code</button>
+                                    </div>
+                                </div>
+                                <input id="login-modal-captcha-input"
+                                       name="captcha"
+                                       type="text"
+                                       autocomplete="off"
+                                       autocapitalize="characters"
+                                       required
+                                       @if ($errors->has('captcha')) aria-invalid="true" aria-describedby="login-modal-captcha-error" @endif>
+                                <p class="login-modal__field-error" data-captcha-status role="status" aria-live="polite"></p>
+                                @error('captcha')
+                                    <p id="login-modal-captcha-error" class="login-modal__field-error" role="alert">{{ $message }}</p>
+                                @enderror
+                            </div>
+
+                            <button type="submit" class="login-modal__submit" data-login-submit disabled>
+                                <span data-submit-label>Sign in</span>
+                                <span class="login-modal__spinner" data-submit-spinner hidden aria-hidden="true"></span>
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="login-modal__view" data-login-view="forgot-password" @unless ($forgotPasswordModal) hidden @endunless>
+                        @if ($forgotPasswordModal && session('status'))
+                            <p class="login-modal__status" role="status">{{ session('status') }}</p>
+                        @endif
+
+                        <form id="password-reset-modal-form" class="login-modal__form" method="POST" action="{{ route('password.email') }}">
+                            @csrf
+                            <div class="login-modal__field">
+                                <label for="password-reset-modal-email">Email address</label>
+                                <input id="password-reset-modal-email"
+                                       name="email"
+                                       type="email"
+                                       value="{{ old('email') }}"
+                                       autocomplete="email"
+                                       inputmode="email"
+                                       required
+                                       @if ($forgotPasswordModal && $errors->has('email')) aria-invalid="true" aria-describedby="password-reset-modal-email-error" @endif>
+                                @if ($forgotPasswordModal && $errors->has('email'))
+                                    <p id="password-reset-modal-email-error" class="login-modal__field-error" role="alert">{{ $errors->first('email') }}</p>
+                                @endif
+                            </div>
+
+                            <button type="submit" class="login-modal__submit" data-reset-submit>
+                                <span data-reset-submit-label>Send Reset Link</span>
+                                <span class="login-modal__spinner" data-reset-submit-spinner hidden aria-hidden="true"></span>
+                            </button>
+                        </form>
+
+                        <button type="button" class="login-modal__view-toggle" data-login-view-toggle>Back to sign in</button>
+                    </div>
+
+                    <footer class="login-modal__footer">
+                        <span>OrgTrack</span>
+                        <span>Cagayan State University - Aparri</span>
+                    </footer>
+                </div>
+            </section>
+        </div>
+    @endguest
+
     {{-- Scripts --}}
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
     @vite(['resources/js/app.js'])
@@ -545,6 +708,257 @@
             }, { threshold: 0.12 });
 
             revealItems.forEach((item) => revealObserver.observe(item));
+        });
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const modal = document.querySelector('[data-login-modal]');
+            if (!modal) return;
+
+            const dialog = modal.querySelector('[role="dialog"]');
+            const form = modal.querySelector('#login-modal-form');
+            const emailInput = modal.querySelector('#login-modal-email');
+            const passwordInput = modal.querySelector('#login-modal-password');
+            const captchaCode = modal.querySelector('#login-modal-captcha');
+            const captchaInput = modal.querySelector('#login-modal-captcha-input');
+            const captchaStatus = modal.querySelector('[data-captcha-status]');
+            const captchaRefresh = modal.querySelector('[data-captcha-refresh]');
+            const submitButton = modal.querySelector('[data-login-submit]');
+            const submitLabel = modal.querySelector('[data-submit-label]');
+            const submitSpinner = modal.querySelector('[data-submit-spinner]');
+            const loginView = modal.querySelector('[data-login-view="login"]');
+            const passwordResetView = modal.querySelector('[data-login-view="forgot-password"]');
+            const passwordResetForm = modal.querySelector('#password-reset-modal-form');
+            const passwordResetEmail = modal.querySelector('#password-reset-modal-email');
+            const resetSubmitButton = modal.querySelector('[data-reset-submit]');
+            const resetSubmitLabel = modal.querySelector('[data-reset-submit-label]');
+            const resetSubmitSpinner = modal.querySelector('[data-reset-submit-spinner]');
+            const modalTitle = modal.querySelector('#login-modal-title');
+            const modalDescription = modal.querySelector('#login-modal-description');
+            const initialMode = modal.dataset.initialMode === 'forgot-password' ? 'forgot-password' : 'login';
+
+            let returnFocusTo = null;
+            let backgroundState = [];
+            let previousBodyOverflow = '';
+            let captchaReady = false;
+            let captchaLoading = false;
+            let currentMode = initialMode;
+
+            const visibleLoginTrigger = () => [...document.querySelectorAll('[data-login-modal-open]')]
+                .find((element) => element.getClientRects().length > 0);
+
+            const updateModalUrl = (mode) => {
+                const url = new URL(window.location.href);
+                if (mode === 'forgot-password') {
+                    url.searchParams.set('orgtrack_modal', 'forgot-password');
+                } else {
+                    url.searchParams.delete('orgtrack_modal');
+                }
+
+                window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+            };
+
+            const setMode = (mode) => {
+                currentMode = mode;
+                const showingPasswordReset = mode === 'forgot-password';
+                loginView.hidden = showingPasswordReset;
+                passwordResetView.hidden = !showingPasswordReset;
+                modalTitle.textContent = showingPasswordReset ? 'Reset your password' : 'Welcome Back';
+                modalDescription.textContent = showingPasswordReset
+                    ? "Enter your email address and we'll send you a password reset link."
+                    : 'Sign in to access your organization workspace.';
+                updateModalUrl(mode);
+            };
+
+            const setBackgroundInert = () => {
+                previousBodyOverflow = document.body.style.overflow;
+                document.body.classList.add('login-modal-open');
+                backgroundState = [...document.body.children]
+                    .filter((element) => element !== modal && element.tagName !== 'SCRIPT')
+                    .map((element) => ({
+                        element,
+                        hadInert: element.hasAttribute('inert'),
+                        ariaHidden: element.getAttribute('aria-hidden'),
+                    }));
+
+                backgroundState.forEach(({ element }) => {
+                    element.setAttribute('inert', '');
+                    element.setAttribute('aria-hidden', 'true');
+                });
+            };
+
+            const restoreBackground = () => {
+                backgroundState.forEach(({ element, hadInert, ariaHidden }) => {
+                    if (!hadInert) element.removeAttribute('inert');
+                    if (ariaHidden === null) {
+                        element.removeAttribute('aria-hidden');
+                    } else {
+                        element.setAttribute('aria-hidden', ariaHidden);
+                    }
+                });
+
+                backgroundState = [];
+                document.body.classList.remove('login-modal-open');
+                document.body.style.overflow = previousBodyOverflow;
+            };
+
+            const refreshCaptcha = async () => {
+                if (captchaLoading) return;
+
+                captchaLoading = true;
+                captchaReady = false;
+                submitButton.disabled = true;
+                captchaRefresh.disabled = true;
+                captchaStatus.textContent = 'Loading security code…';
+                captchaCode.textContent = '…';
+                captchaInput.value = '';
+
+                try {
+                    const response = await fetch(modal.dataset.captchaUrl, {
+                        credentials: 'same-origin',
+                        cache: 'no-store',
+                        headers: { Accept: 'application/json' },
+                    });
+
+                    if (!response.ok) {
+                        throw new Error('Unable to load the security code. Please refresh it and try again.');
+                    }
+
+                    const data = await response.json();
+                    if (typeof data.captcha !== 'string' || !/^[A-HJ-KM-NP-Z2-9]{5}$/.test(data.captcha)) {
+                        throw new Error('Unable to load the security code. Please refresh it and try again.');
+                    }
+
+                    captchaCode.textContent = data.captcha;
+                    captchaStatus.textContent = '';
+                    captchaReady = true;
+                    submitButton.disabled = false;
+                } catch (error) {
+                    captchaStatus.textContent = error instanceof Error
+                        ? error.message
+                        : 'Unable to load the security code. Please refresh it and try again.';
+                } finally {
+                    captchaLoading = false;
+                    captchaRefresh.disabled = false;
+                }
+            };
+
+            const openModal = (trigger) => {
+                if (!modal.hidden) return;
+
+                returnFocusTo = trigger instanceof HTMLElement
+                    ? trigger
+                    : visibleLoginTrigger();
+                setBackgroundInert();
+                modal.hidden = false;
+                modal.setAttribute('aria-hidden', 'false');
+
+                requestAnimationFrame(() => {
+                    const invalidInput = [...modal.querySelectorAll('[aria-invalid="true"]')]
+                        .find((element) => element.getClientRects().length > 0);
+                    const initialFocus = currentMode === 'forgot-password' ? passwordResetEmail : emailInput;
+                    (invalidInput || initialFocus).focus({ preventScroll: true });
+                });
+
+                if (currentMode === 'login' && !captchaReady) refreshCaptcha();
+            };
+
+            const closeModal = () => {
+                if (modal.hidden) return;
+
+                setMode('login');
+                modal.hidden = true;
+                modal.setAttribute('aria-hidden', 'true');
+                restoreBackground();
+
+                if (returnFocusTo?.isConnected && returnFocusTo.getClientRects().length > 0) {
+                    returnFocusTo.focus({ preventScroll: true });
+                } else {
+                    visibleLoginTrigger()?.focus({ preventScroll: true });
+                }
+            };
+
+            document.addEventListener('click', (event) => {
+                if (!(event.target instanceof Element)) return;
+                const trigger = event.target.closest('[data-login-modal-open]');
+                if (!trigger || modal.hidden === false) return;
+
+                event.preventDefault();
+                openModal(trigger);
+            });
+
+            modal.querySelector('[data-login-modal-backdrop]').addEventListener('click', closeModal);
+            modal.querySelector('[data-login-modal-close]').addEventListener('click', closeModal);
+            captchaRefresh.addEventListener('click', refreshCaptcha);
+            modal.querySelector('[data-forgot-password-open]').addEventListener('click', (event) => {
+                event.preventDefault();
+                if (!passwordResetEmail.value) passwordResetEmail.value = emailInput.value.trim();
+                setMode('forgot-password');
+                passwordResetEmail.focus({ preventScroll: true });
+            });
+            modal.querySelector('[data-login-view-toggle]').addEventListener('click', () => {
+                if (!emailInput.value) emailInput.value = passwordResetEmail.value;
+                setMode('login');
+                if (!captchaReady) refreshCaptcha();
+                emailInput.focus({ preventScroll: true });
+            });
+
+            modal.querySelector('[data-password-toggle]').addEventListener('click', (event) => {
+                const button = event.currentTarget;
+                const isVisible = passwordInput.type === 'password';
+                passwordInput.type = isVisible ? 'text' : 'password';
+                button.setAttribute('aria-label', isVisible ? 'Hide password' : 'Show password');
+                button.setAttribute('aria-pressed', String(isVisible));
+            });
+
+            document.addEventListener('keydown', (event) => {
+                if (modal.hidden) return;
+
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    closeModal();
+                    return;
+                }
+
+                if (event.key !== 'Tab') return;
+
+                const focusable = [...dialog.querySelectorAll('a[href], button:not(:disabled), input:not(:disabled)')]
+                    .filter((element) => element.getClientRects().length > 0);
+                const first = focusable[0];
+                const last = focusable[focusable.length - 1];
+                if (!first || !last) return;
+
+                if (event.shiftKey && document.activeElement === first) {
+                    event.preventDefault();
+                    last.focus();
+                } else if (!event.shiftKey && document.activeElement === last) {
+                    event.preventDefault();
+                    first.focus();
+                }
+            });
+
+            form.addEventListener('submit', (event) => {
+                if (!captchaReady) {
+                    event.preventDefault();
+                    captchaStatus.textContent = 'Please wait for the security code to load.';
+                    return;
+                }
+
+                submitButton.disabled = true;
+                submitButton.setAttribute('aria-busy', 'true');
+                submitLabel.textContent = 'Signing in…';
+                submitSpinner.hidden = false;
+            });
+
+            passwordResetForm.addEventListener('submit', () => {
+                resetSubmitButton.disabled = true;
+                resetSubmitButton.setAttribute('aria-busy', 'true');
+                resetSubmitLabel.textContent = 'Sending…';
+                resetSubmitSpinner.hidden = false;
+            });
+
+            if (modal.dataset.openOnLoad === 'true') {
+                openModal(visibleLoginTrigger());
+            }
         });
     </script>
 

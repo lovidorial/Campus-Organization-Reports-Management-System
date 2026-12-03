@@ -62,31 +62,6 @@
         })();
     </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <style>
-        #sidebar { background: radial-gradient(circle at 100% 0%, #E65100 0%, rgba(230,81,0,0) 60%), linear-gradient(180deg, #3A1A06 0%, #2A1204 100%) !important; color: #FFFFFF; }
-        #sidebar > div:first-child, #sidebar > div:last-child, #sidebar [class*="border-"] { border-color: rgba(255, 255, 255, 0.12) !important; }
-        #sidebar > div:first-child h1 { color: #FFFFFF !important; }
-        #sidebar > div:first-child p { color: rgba(255, 255, 255, 0.75) !important; }
-        #sidebar nav p { color: rgba(255, 255, 255, 0.60) !important; }
-        #sidebar nav { background-color: transparent !important; color: #FFFFFF; text-shadow: none !important; scrollbar-color: rgba(255, 255, 255, 0.25) transparent; }
-        #sidebar nav::-webkit-scrollbar-track { background: transparent; }
-        #sidebar nav::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.25); border-radius: 9999px; }
-        #sidebar nav a, #sidebar nav button { color: #FFFFFF !important; background-color: transparent !important; text-shadow: none !important; }
-        #sidebar nav a:hover, #sidebar nav button:hover { color: #FFFFFF !important; background-color: rgba(255, 255, 255, 0.08) !important; }
-        #sidebar nav svg { color: rgba(255, 255, 255, 0.90); }
-        #sidebar nav button[aria-expanded="true"] { color: #FFFFFF !important; background-color: rgba(255, 255, 255, 0.06) !important; }
-        #sidebar nav button[aria-expanded="true"] svg:last-child { color: #FFB74D; }
-        #sidebar > div:last-child p:first-child { color: #FFFFFF !important; }
-        #sidebar > div:last-child p:last-child { color: rgba(255, 255, 255, 0.65) !important; }
-        #sidebar > div:last-child button { color: #FFFFFF; }
-        #sidebar > div:last-child button:hover, #sidebar > div:last-child a:hover { background-color: rgba(255, 255, 255, 0.08) !important; color: #FFB74D !important; }
-        #sidebar > div:last-child a { color: #FFFFFF !important; }
-        #sidebar > div:last-child [class*="ring-"] { --tw-ring-color: rgba(255, 255, 255, 0.12) !important; }
-        #sidebar > div:last-child [class*="border-"] { border-color: rgba(255, 255, 255, 0.12) !important; }
-        #sidebar > div:last-child svg { color: #FFFFFF; }
-        #sidebar > div:last-child > div { background-color: rgba(0, 0, 0, 0.15); }
-        #sidebar nav li > a[onclick]:hover, #sidebar > div:last-child div[x-show] a[onclick]:hover { color: #FFB74D !important; background-color: rgba(255, 255, 255, 0.08) !important; }
-    </style>
 </head>
 <body class="bg-gray-100" data-interface="{{ auth()->user()->isAdmin() ? 'admin' : 'organization' }}">
 <div class="flex min-h-screen">
@@ -134,7 +109,7 @@
             }
         }"
     >
-    <aside id="sidebar" class="fixed inset-y-0 left-0 w-64 text-white transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out z-20 flex flex-col" @style(['--sidebar-accent' => '#FFB74D', 'background' => 'radial-gradient(circle at 100% 0%, #E65100 0%, rgba(230,81,0,0) 60%), linear-gradient(180deg, #3A1A06 0%, #2A1204 100%)'])>
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-20 flex w-64 -translate-x-full flex-col text-white transition-transform duration-300 ease-in-out md:translate-x-0" @style(['--sidebar-accent' => '#FFB74D'])>
         <div class="p-5 border-b border-white/10">
             <div class="flex items-center justify-between gap-3">
                 <img src="{{ asset('images/orgTracklogo.png') }}" alt="OrgTrack logo" class="h-10 w-10 object-contain rounded-md">
@@ -445,7 +420,7 @@
     <!-- Main Content -->
     <div class="min-w-0 max-w-full flex-1 ml-0 md:ml-64 transition-all duration-300 overflow-auto">
         <!-- Top bar (mobile) -->
-        <header class="w-full min-w-0 max-w-full bg-white shadow-sm h-14 flex items-center justify-between px-4 md:px-8 sticky top-0 z-10 md:hidden">
+        <header class="sticky top-0 z-10 flex h-14 w-full min-w-0 max-w-full items-center justify-between border-b border-slate-200/80 bg-white px-4 shadow-sm md:hidden md:px-8">
             <button id="sidebarToggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Open navigation menu" class="inline-flex min-h-10 min-w-10 items-center justify-center rounded-md p-2 focus:outline-none">
                 <svg class="h-6 w-6 text-gray-800" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
@@ -459,7 +434,7 @@
         </header>
 
         <!-- Page Content -->
-        <main class="min-w-0 max-w-full p-3 md:p-8 w-full mx-auto md:max-w-7xl">
+        <main class="orgtrack-main-content mx-auto min-w-0 w-full max-w-full p-3 md:max-w-7xl md:p-8">
             @if($errors->any())
                 <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg mb-5">
                     <ul class="list-disc list-inside text-sm">

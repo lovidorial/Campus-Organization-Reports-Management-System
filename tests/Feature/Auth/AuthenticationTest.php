@@ -23,6 +23,52 @@ class AuthenticationTest extends TestCase
         $response->assertSee('Refresh code');
     }
 
+    public function test_landing_page_exposes_login_modal_using_existing_auth_routes(): void
+    {
+        $this->get(route('welcome'))
+            ->assertOk()
+            ->assertSee('data-login-modal-open', false)
+            ->assertSee('data-login-modal', false)
+            ->assertSee('data-captcha-url="'.route('login.captcha.refresh').'"', false)
+            ->assertSee('action="'.route('login').'"', false)
+            ->assertSee('name="_token"', false)
+            ->assertSee(asset('images/loginright.jpg'), false)
+            ->assertSee('name="remember"', false)
+            ->assertSee('data-forgot-password-open', false)
+            ->assertSee('action="'.route('password.email').'"', false)
+            ->assertSee(route('password.request'), false);
+    }
+
+    public function test_landing_page_opens_password_reset_modal_for_recovery_responses(): void
+    {
+        $this->get('/?orgtrack_modal=forgot-password')
+            ->assertOk()
+            ->assertSee('data-open-on-load="true"', false)
+            ->assertSee('data-initial-mode="forgot-password"', false)
+            ->assertSee('Reset your password')
+            ->assertSee('password-reset-modal-form', false);
+    }
+
+    public function test_failed_login_from_landing_page_reopens_modal_with_validation_error(): void
+    {
+        $user = User::factory()->create();
+
+        $this->withSession(['login_captcha' => 'ABCDE'])
+            ->from(route('welcome', absolute: false))
+            ->post(route('login'), [
+                'email' => $user->email,
+                'password' => 'wrong-password',
+                'captcha' => 'ABCDE',
+            ])
+            ->assertRedirect(route('welcome', absolute: false))
+            ->assertSessionHasErrors('password');
+
+        $this->get(route('welcome'))
+            ->assertOk()
+            ->assertSee('data-open-on-load="true"', false)
+            ->assertSee('Incorrect password.');
+    }
+
     public function test_users_can_authenticate_using_the_login_screen(): void
     {
         $user = User::factory()->create();

@@ -2433,3 +2433,533 @@ body {
         justify-self: start;
     }
 }
+
+body.login-modal-open {
+    overflow: hidden;
+}
+
+.login-modal[hidden] {
+    display: none !important;
+}
+
+.login-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: grid;
+    place-items: center;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 1.25rem;
+    background: rgb(23 45 77 / 58%);
+}
+
+.login-modal__backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgb(23 45 77 / 58%);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+}
+
+.login-modal__dialog {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+    width: min(100%, 740px);
+    height: min(450px, calc(100vh - 2.5rem));
+    height: min(450px, calc(100dvh - 2.5rem));
+    min-height: min(380px, calc(100dvh - 2.5rem));
+    overflow: hidden;
+    overscroll-behavior: contain;
+    border: 1px solid rgb(255 255 255 / 78%);
+    border-radius: 16px;
+    padding: 0;
+    background: rgb(255 255 255 / 96%);
+    color: #202b36;
+    box-shadow: 0 24px 70px rgb(10 22 38 / 28%);
+    animation: login-modal-enter 180ms ease-out both;
+}
+
+.login-modal__brand {
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    background: #172d4d;
+}
+
+.login-modal__brand img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+}
+
+.login-modal__content {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 25px 26px 18px;
+}
+
+.login-modal__close {
+    position: absolute;
+    top: 9px;
+    right: 9px;
+    z-index: 2;
+    display: grid;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: #526170;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+.login-modal__close:hover {
+    background: #f1f4f6;
+    color: #172d4d;
+}
+
+.login-modal__close svg {
+    width: 20px;
+    height: 20px;
+}
+
+.login-modal__header {
+    margin-bottom: 15px;
+    text-align: center;
+}
+
+.login-modal__logo {
+    display: block;
+    width: 38px;
+    height: 38px;
+    margin: 0 auto 7px;
+    object-fit: contain;
+}
+
+.login-modal__header h2 {
+    margin: 0;
+    color: #172d4d;
+    font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+    font-size: clamp(1.35rem, 3vw, 1.6rem);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1.2;
+}
+
+.login-modal__header p {
+    margin: 5px 0 0;
+    color: #5b6876;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+}
+
+.login-modal__view[hidden] {
+    display: none !important;
+}
+
+.login-modal__form {
+    display: grid;
+    gap: 10px;
+}
+
+.login-modal__field,
+.login-modal__captcha {
+    display: grid;
+    gap: 5px;
+}
+
+.login-modal__field > label,
+.login-modal__captcha-heading > label {
+    color: #25364a;
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.login-modal__field input,
+.login-modal__captcha > input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    border: 1px solid #d5dde5;
+    border-radius: 9px;
+    padding: 0 13px;
+    background: #fff;
+    color: #202b36;
+    font: inherit;
+    font-size: 0.9375rem;
+    transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.login-modal__field input:focus,
+.login-modal__captcha > input:focus {
+    border-color: #b58a45;
+    outline: 3px solid rgb(181 138 69 / 20%);
+    outline-offset: 1px;
+}
+
+.login-modal__field input[aria-invalid="true"],
+.login-modal__captcha > input[aria-invalid="true"] {
+    border-color: #b42318;
+}
+
+.login-modal__password {
+    position: relative;
+}
+
+.login-modal__password input {
+    padding-right: 48px;
+}
+
+.login-modal__password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 5px;
+    display: grid;
+    width: 38px;
+    height: 38px;
+    place-items: center;
+    transform: translateY(-50%);
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #637386;
+    cursor: pointer;
+}
+
+.login-modal__password-toggle:hover {
+    background: #f1f4f6;
+    color: #172d4d;
+}
+
+.login-modal__password-toggle svg {
+    width: 19px;
+    height: 19px;
+}
+
+.login-modal__form-links {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.login-modal__form-links a,
+.login-modal__captcha-actions button {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: #9f3d13;
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.login-modal__remember {
+    display: inline-flex;
+    min-width: 0;
+    align-items: center;
+    gap: 7px;
+    color: #46566a;
+    font-size: 0.8125rem;
+    cursor: pointer;
+}
+
+.login-modal__remember input {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: #f25c05;
+}
+
+.login-modal__form-links a:hover,
+.login-modal__captcha-actions button:hover {
+    color: #762e10;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.login-modal__view-toggle {
+    display: block;
+    margin: 12px auto 0;
+    border: 0;
+    padding: 2px 4px;
+    background: transparent;
+    color: #9f3d13;
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.login-modal__view-toggle:hover {
+    color: #762e10;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.login-modal__captcha-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.login-modal__captcha-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.login-modal__captcha-code {
+    min-width: 88px;
+    border: 1px solid #dce3e9;
+    border-radius: 8px;
+    padding: 6px 8px;
+    background: #f3f5f6;
+    color: #172d4d;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-align: center;
+}
+
+.login-modal__captcha-actions button {
+    font-size: 0.8125rem;
+}
+
+.login-modal__captcha-actions button:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+.login-modal__field-error,
+.login-modal__error {
+    margin: 0;
+    color: #a32119;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+}
+
+.login-modal__error,
+.login-modal__status {
+    margin: 0 0 18px;
+    border: 1px solid #f1c7c4;
+    border-radius: 9px;
+    padding: 10px 12px;
+    background: #fff6f5;
+}
+
+.login-modal__status {
+    border-color: #d7e3ed;
+    background: #f4f8fb;
+    color: #334e68;
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.login-modal__submit {
+    display: flex;
+    width: 100%;
+    min-height: 42px;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border: 0;
+    border-radius: 9px;
+    padding: 12px 18px;
+    background: #c6531b;
+    color: #fff;
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+}
+
+.login-modal__submit:hover:not(:disabled) {
+    transform: translateY(-1px);
+    background: #9f3d13;
+    box-shadow: 0 7px 16px rgb(159 61 19 / 20%);
+}
+
+.login-modal__submit:disabled {
+    cursor: wait;
+    opacity: 0.72;
+}
+
+.login-modal__spinner {
+    display: inline-block;
+    width: 17px;
+    height: 17px;
+    border: 2px solid rgb(255 255 255 / 42%);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: login-modal-spin 700ms linear infinite;
+}
+
+.login-modal__footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 8px;
+    margin-top: 12px;
+    color: #75818d;
+    font-size: 0.6875rem;
+    text-align: center;
+}
+
+.login-modal__footer span + span::before {
+    content: "·";
+    margin-right: 8px;
+}
+
+.login-modal :is(a, button, input):focus-visible {
+    outline: 3px solid #b58a45;
+    outline-offset: 2px;
+}
+
+@keyframes login-modal-enter {
+    from { opacity: 0; transform: translateY(8px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes login-modal-spin {
+    to { transform: rotate(360deg); }
+}
+
+@supports (backdrop-filter: blur(1px)) {
+    .login-modal__backdrop {
+        background: rgb(23 45 77 / 52%);
+    }
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+    .login-modal__backdrop {
+        background: rgb(23 45 77 / 82%);
+    }
+}
+
+@media (max-width: 620px) {
+    .login-modal {
+        padding: 0.5rem;
+    }
+
+    .login-modal__dialog {
+        grid-template-columns: minmax(0, 1fr);
+        width: 100%;
+        max-height: calc(100vh - 1rem);
+        max-height: calc(100dvh - 1rem);
+        height: auto;
+        min-height: 0;
+        border-radius: 13px;
+    }
+
+    .login-modal__brand {
+        height: 112px;
+    }
+
+    .login-modal__brand img {
+        object-position: center 33%;
+    }
+
+    .login-modal__content {
+        padding: 19px 18px 16px;
+    }
+
+    .login-modal__header {
+        margin-bottom: 14px;
+    }
+}
+
+@media (min-width: 621px) {
+    .login-modal__content {
+        padding: 16px 24px 12px;
+    }
+
+    .login-modal__header {
+        margin-bottom: 9px;
+    }
+
+    .login-modal__logo {
+        width: 32px;
+        height: 32px;
+        margin-bottom: 4px;
+    }
+
+    .login-modal__header h2 {
+        font-size: 1.35rem;
+    }
+
+    .login-modal__header p {
+        margin-top: 3px;
+        font-size: 0.75rem;
+    }
+
+    .login-modal__form {
+        gap: 7px;
+    }
+
+    .login-modal__field,
+    .login-modal__captcha {
+        gap: 4px;
+    }
+
+    .login-modal__field > label,
+    .login-modal__captcha-heading > label {
+        font-size: 0.75rem;
+    }
+
+    .login-modal__field input,
+    .login-modal__captcha > input {
+        min-height: 36px;
+    }
+
+    .login-modal__form-links a,
+    .login-modal__remember {
+        font-size: 0.75rem;
+    }
+
+    .login-modal__captcha-code {
+        padding: 4px 8px;
+        font-size: 0.8125rem;
+    }
+
+    .login-modal__submit {
+        min-height: 38px;
+        padding: 8px 14px;
+    }
+
+    .login-modal__footer {
+        margin-top: 7px;
+        font-size: 0.625rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .login-modal__dialog,
+    .login-modal__spinner {
+        animation-duration: 0.01ms;
+        animation-iteration-count: 1;
+    }
+
+    .login-modal *,
+    .login-modal *::before,
+    .login-modal *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+    }
+}

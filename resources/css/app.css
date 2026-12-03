@@ -50,6 +50,7 @@
 :root {
     --orgtrack-orange: #c6531b;
     --orgtrack-orange-deep: #9f3d13;
+    --orgtrack-focus: #c6531b;
     --orgtrack-ink: #202b36;
     --orgtrack-muted: #64717d;
     --orgtrack-line: #dfe5e9;
@@ -146,6 +147,32 @@ body[data-interface] #sidebar > div:last-child > div {
     background: rgb(255 255 255 / 5%) !important;
 }
 
+body[data-interface] #sidebar [class*="border-"] {
+    border-color: rgb(255 255 255 / 12%) !important;
+}
+
+body[data-interface] #sidebar nav {
+    scrollbar-color: rgb(255 255 255 / 28%) transparent;
+}
+
+body[data-interface] #sidebar nav::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+body[data-interface] #sidebar nav::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: rgb(255 255 255 / 28%);
+}
+
+body[data-interface] #sidebar nav button[aria-expanded="true"] svg:last-child {
+    color: #ffb74d;
+}
+
+body[data-interface] #sidebar > div:last-child :is(button, a):hover {
+    background-color: rgb(255 255 255 / 8%) !important;
+    color: #ffb74d !important;
+}
+
 body[data-interface] main {
     padding-top: 1.5rem;
     padding-bottom: 2rem;
@@ -154,7 +181,7 @@ body[data-interface] main {
 body[data-interface] main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) {
     min-height: 2.5rem;
     border-color: #cbd4da;
-    border-radius: 6px;
+    border-radius: 8px;
     background-color: #fff;
     color: var(--orgtrack-ink);
     box-shadow: 0 1px 2px rgb(23 30 36 / 4%);
@@ -165,10 +192,10 @@ body[data-interface] main textarea {
 }
 
 body[data-interface] main :is(input, select, textarea):focus {
-    border-color: var(--orgtrack-orange) !important;
-    outline: 2px solid rgb(198 83 27 / 14%);
+    border-color: var(--orgtrack-focus) !important;
+    outline: 2px solid color-mix(in srgb, var(--orgtrack-focus) 22%, transparent);
     outline-offset: 1px;
-    --tw-ring-color: rgb(198 83 27 / 24%);
+    --tw-ring-color: var(--orgtrack-focus);
 }
 
 body[data-interface] main table {
@@ -198,9 +225,16 @@ body[data-interface] main :is(.overflow-x-auto, [class*="overflow-x-auto"]) {
 body[data-interface] [role="dialog"] > div:last-child {
     max-height: calc(100dvh - 3rem);
     overflow-y: auto;
-    border: 1px solid var(--orgtrack-line);
-    border-radius: 8px;
+    border: 1px solid rgb(255 255 255 / 65%);
+    border-radius: 12px;
+    background: rgb(255 255 255 / 92%);
+    backdrop-filter: blur(16px);
     box-shadow: 0 24px 70px rgb(18 27 35 / 22%);
+}
+
+body[data-interface] :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--orgtrack-focus) 62%, transparent);
+    outline-offset: 2px;
 }
 
 @media (max-width: 767px) {
@@ -382,6 +416,40 @@ body[data-interface="admin"] main h1 {
 body[data-interface="admin"] #sidebar {
     --sidebar-accent: #ffb74d !important;
     background: radial-gradient(circle at 100% 0%, #e65100 0%, rgb(230 81 0 / 0%) 60%), linear-gradient(180deg, #3a1a06 0%, #2a1204 100%) !important;
+}
+
+body[data-interface="admin"] {
+    --orgtrack-focus: #2563eb;
+}
+
+.guest-shell {
+    min-width: 320px;
+    background: var(--orgtrack-canvas);
+    font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+.guest-shell__frame {
+    background:
+        radial-gradient(ellipse at 12% 8%, rgb(181 138 69 / 10%), transparent 32rem),
+        linear-gradient(145deg, #f8f9fa, #eef2f5);
+}
+
+.guest-shell__card {
+    border: 1px solid rgb(255 255 255 / 82%);
+    border-radius: 12px;
+    box-shadow: 0 18px 48px rgb(23 45 77 / 10%);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+    body[data-interface] [role="dialog"] > div:last-child {
+        background: #fff;
+    }
+}
+
+@supports not (color: color-mix(in srgb, black 50%, transparent)) {
+    body[data-interface] :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+        outline-color: var(--orgtrack-focus);
+    }
 }
 
 body[data-interface="admin"] #sidebar nav a.sidebar-link-active {
