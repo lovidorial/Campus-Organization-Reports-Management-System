@@ -305,6 +305,15 @@ class OfficerController extends Controller
 
     public function restore(User $user)
     {
+        $actor = Auth::user();
+        $isAuthorizedOrganizationUser = $actor
+            && $actor->role === 'user'
+            && $actor->organization_id !== null
+            && $user->role === 'user'
+            && (int) $actor->organization_id === (int) $user->organization_id;
+
+        abort_unless($actor?->isAdmin() || $isAuthorizedOrganizationUser, 403);
+
         $currentPeriod = $user->currentPeriod();
         $user->update([
             'officer_status' => 'active',

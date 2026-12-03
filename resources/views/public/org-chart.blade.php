@@ -454,7 +454,7 @@
                                                     @if($member->year_level)
                                                         <div><span>Year:</span> {{ $member->year_level }}</div>
                                                     @endif
-                                                    @if($member->facebook_url)
+                                                    @if($member->facebook_url && \Illuminate\Support\Str::isUrl($member->facebook_url, ['http', 'https']))
                                                         <div class="mt-2">
                                                             <a href="{{ $member->facebook_url }}" target="_blank" rel="noopener noreferrer" class="facebook-link">
                                                                 <i class="fab fa-facebook-f"></i>
