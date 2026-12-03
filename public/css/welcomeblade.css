@@ -2856,27 +2856,32 @@ body.login-modal-open {
 @media (max-width: 620px) {
     .login-modal {
         padding: 0.5rem;
+        align-items: safe center;
     }
 
     .login-modal__dialog {
         grid-template-columns: minmax(0, 1fr);
         width: 100%;
-        max-height: calc(100vh - 1rem);
-        max-height: calc(100dvh - 1rem);
+        max-height: none;
         height: auto;
         min-height: 0;
+        overflow: visible;
         border-radius: 13px;
     }
 
     .login-modal__brand {
-        height: 112px;
+        height: auto;
+        border-radius: 12px 12px 0 0;
     }
 
     .login-modal__brand img {
-        object-position: center 33%;
+        height: auto;
+        object-fit: contain;
+        object-position: center;
     }
 
     .login-modal__content {
+        overflow: visible;
         padding: 19px 18px 16px;
     }
 
